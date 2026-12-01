@@ -259,3 +259,57 @@ func convertEndpointParam(endpointParam param.EndpointParams) (hiero.Endpoint, e
 
 	return endpoint, nil
 }
+
+// GetAddressBook jRPC method for getAddressBook
+func (n *NodeService) GetAddressBook(_ context.Context, params param.AddressBookQueryParams) (*response.AddressBookQueryResponse, error) {
+	query := hiero.NewAddressBookQuery()
+
+	if params.FileId != nil {
+		fileId, err := hiero.FileIDFromString(*params.FileId)
+		if err != nil {
+			return nil, err;
+		}
+		query.SetFileID(fileId)
+	}
+
+	if params.Limit != nil {
+		query.SetLimit(*params.Limit)
+	}
+
+	addressBook, err := query.Execute(n.sdkService.GetClient(params.SessionId))
+	if err != nil {
+		return  nil, err
+	}
+
+	nodeAddresses := make([]response.NodeAddress, 0, len(addressBook.NodeAddresses))
+
+	for _, address := range addressBook.NodeAddresses {
+		endpoints := make([]response.ServiceEndpoint, 0, len(address.Addresses))
+		for _, endpoint := range address.Addresses {
+			endpoints = append(endpoints, response.ServiceEndpoint{
+				IpAddressV4: hex.EncodeToString(endpoint.GetAddress()),
+				Port: endpoint.GetPort(),
+				DomainName: endpoint.GetDomainName(),
+			})
+		}
+
+		nodeAddress := response.NodeAddress{
+			NodeId: address.NodeID,
+			ServiceEndpoints: endpoints,
+			RsaPublicKey: address.PublicKey,
+			NodeCertHash: string(address.CertHash),
+			Description: address.Description,
+		}
+
+		if address.AccountID != nil {
+			accountId := address.AccountID.String()
+			nodeAddress.AccountId = &accountId
+		}
+
+		nodeAddresses = append(nodeAddresses, nodeAddress)
+	}
+
+	return &response.AddressBookQueryResponse{
+		NodeAddresses: nodeAddresses,
+	}, nil
+}
