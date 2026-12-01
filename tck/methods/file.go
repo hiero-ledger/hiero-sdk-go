@@ -220,6 +220,42 @@ func (t *FileService) AppendFile(_ context.Context, params param.AppendFileParam
 	}, nil
 }
 
+// GetFileContents jRPC method for getFileContents
+func (t *FileService) GetFileContents(_ context.Context, params param.GetFileContentsParams) (*response.FileContentsResponse, error) {
+	query := hiero.NewFileContentsQuery().SetGrpcDeadline(&threeSecondsDuration)
+
+	if params.FileId != nil {
+		fileId, err := hiero.FileIDFromString(*params.FileId)
+		if err != nil {
+			return nil, err
+		}
+		query.SetFileID(fileId)
+	}
+
+	if params.QueryPayment != nil {
+		queryPayment, err := strconv.ParseInt(*params.QueryPayment, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		query.SetQueryPayment(hiero.HbarFromTinybar(queryPayment))
+	}
+
+	if params.MaxQueryPayment != nil {
+		maxQueryPayment, err := strconv.ParseInt(*params.MaxQueryPayment, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		query.SetMaxQueryPayment(hiero.HbarFromTinybar(maxQueryPayment))
+	}
+
+	contents, err := query.Execute(t.sdkService.GetClient(params.SessionId))
+	if err != nil {
+		return nil, err
+	}
+
+	return &response.FileContentsResponse{Contents: string(contents)}, nil
+}
+
 // GetFileInfo jRPC method for getFileInfo
 func (t *FileService) GetFileInfo(_ context.Context, params param.GetFileInfoParams) (*response.FileInfoResponse, error) {
 	query := hiero.NewFileInfoQuery().SetGrpcDeadline(&threeSecondsDuration)

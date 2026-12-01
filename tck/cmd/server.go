@@ -86,6 +86,7 @@ func main() {
 		"updateFile":                postHandler(HandleError, handler.New(fileService.UpdateFile)),
 		"deleteFile":                postHandler(HandleError, handler.New(fileService.DeleteFile)),
 		"appendFile":                postHandler(HandleError, handler.New(fileService.AppendFile)),
+		"getFileContents":           postHandler(HandleError, handler.New(fileService.GetFileContents)),
 		"getFileInfo":               postHandler(HandleError, handler.New(fileService.GetFileInfo)),
 		"rejectToken":               postHandler(HandleError, handler.New(tokenService.RejectToken)),
 		"getTokenNftInfo":           postHandler(HandleError, handler.New(tokenService.GetTokenNftInfo)),

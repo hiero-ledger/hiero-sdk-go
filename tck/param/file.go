@@ -31,6 +31,13 @@ type AppendFileParams struct {
 	ChunkSize *int    `json:"chunkSize"`
 }
 
+type GetFileContentsParams struct {
+	BaseParams
+	FileId          *string `json:"fileId"`
+	QueryPayment    *string `json:"queryPayment"`
+	MaxQueryPayment *string `json:"maxQueryPayment"`
+}
+
 type GetFileInfoParams struct {
 	BaseParams
 	FileId *string `json:"fileId"`
