@@ -267,7 +267,7 @@ func (n *NodeService) GetAddressBook(_ context.Context, params param.AddressBook
 	if params.FileId != nil {
 		fileId, err := hiero.FileIDFromString(*params.FileId)
 		if err != nil {
-			return nil, err;
+			return nil, err
 		}
 		query.SetFileID(fileId)
 	}
@@ -278,7 +278,7 @@ func (n *NodeService) GetAddressBook(_ context.Context, params param.AddressBook
 
 	addressBook, err := query.Execute(n.sdkService.GetClient(params.SessionId))
 	if err != nil {
-		return  nil, err
+		return nil, err
 	}
 
 	nodeAddresses := make([]response.NodeAddress, 0, len(addressBook.NodeAddresses))
@@ -288,17 +288,17 @@ func (n *NodeService) GetAddressBook(_ context.Context, params param.AddressBook
 		for _, endpoint := range address.Addresses {
 			endpoints = append(endpoints, response.ServiceEndpoint{
 				IpAddressV4: hex.EncodeToString(endpoint.GetAddress()),
-				Port: endpoint.GetPort(),
-				DomainName: endpoint.GetDomainName(),
+				Port:        endpoint.GetPort(),
+				DomainName:  endpoint.GetDomainName(),
 			})
 		}
 
 		nodeAddress := response.NodeAddress{
-			NodeId: address.NodeID,
+			NodeId:           address.NodeID,
 			ServiceEndpoints: endpoints,
-			RsaPublicKey: address.PublicKey,
-			NodeCertHash: string(address.CertHash),
-			Description: address.Description,
+			RsaPublicKey:     address.PublicKey,
+			NodeCertHash:     string(address.CertHash),
+			Description:      address.Description,
 		}
 
 		if address.AccountID != nil {

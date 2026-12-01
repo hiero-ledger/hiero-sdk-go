@@ -42,5 +42,5 @@ type DeleteNodeParams struct {
 type AddressBookQueryParams struct {
 	BaseParams
 	FileId *string `json:"fileId,omitempty"`
-	Limit  *int32 `json:"limit,omitempty"`
+	Limit  *int32  `json:"limit,omitempty"`
 }
