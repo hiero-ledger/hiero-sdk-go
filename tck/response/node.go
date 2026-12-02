@@ -17,11 +17,11 @@ type NodeAddress struct {
 	RsaPublicKey     string            `json:"rsaPublicKey"`
 	NodeCertHash     string            `json:"nodeCertHash"`
 	ServiceEndpoints []ServiceEndpoint `json:"serviceEndpoints"`
-	Description      string           `json:"description"`
+	Description      string            `json:"description"`
 }
 
 type ServiceEndpoint struct {
-	IpAddressV4 string `json:"ipAddressV4"`
-	DomainName  string `json:"domainName"`
+	IpAddressV4 string `json:"ipAddressV4,omitempty"`
+	DomainName  string `json:"domainName,omitempty"`
 	Port        int32  `json:"port"`
 }
