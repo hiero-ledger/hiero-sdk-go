@@ -272,6 +272,7 @@ func (tx *ContractCreateFlow) _CreateContractCreateTransaction(fileID FileID) *C
 	return contractCreateTx
 }
 
+// Execute creates the contract from a temporary bytecode file and deletes the file afterwards.
 func (tx *ContractCreateFlow) Execute(client *Client) (TransactionResponse, error) {
 	tx.splitBytecode()
 
@@ -305,6 +306,14 @@ func (tx *ContractCreateFlow) Execute(client *Client) (TransactionResponse, erro
 	_, err = contractCreateResponse.SetValidateStatus(true).GetReceipt(client)
 	if err != nil {
 		return TransactionResponse{}, err
+	}
+
+	fileDeleteTx := NewFileDeleteTransaction().SetFileID(fileID)
+	if len(tx.nodeAccountIDs) > 0 {
+		fileDeleteTx.SetNodeAccountIDs(tx.nodeAccountIDs)
+	}
+	if _, err = fileDeleteTx.Execute(client); err != nil {
+		client.logger.Warn("failed to delete contract bytecode file", "fileID", fileID.String(), "error", err)
 	}
 
 	return contractCreateResponse, nil
