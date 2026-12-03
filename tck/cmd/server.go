@@ -105,6 +105,7 @@ func main() {
 		"executeContract":           postHandler(HandleError, handler.New(contractService.ExecuteContract)),
 		"updateNode":                postHandler(HandleError, handler.New(nodeService.UpdateNode)),
 		"deleteNode":                postHandler(HandleError, handler.New(nodeService.DeleteNode)),
+		"getAddressBook":            postHandler(HandleError, handler.New(nodeService.GetAddressBook)),
 		"createEthereumTransaction": postHandler(HandleError, handler.New(ethereumService.CreateEthereumTransaction)),
 		"generateKey":               postHandler(HandleError, handler.New(methods.GenerateKey)),
 		"getAccountInfo":            postHandler(HandleError, handler.New(accountService.GetAccountInfo)),
