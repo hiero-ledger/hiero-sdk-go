@@ -9,6 +9,9 @@ type SetupParams struct {
 	NodeIp             *string `json:"nodeIp"`
 	NodeAccountId      *string `json:"nodeAccountId"`
 	MirrorNetworkIp    *string `json:"mirrorNetworkIp"`
+	// MirrorNodeRestUrl is an absolute mirror node REST base URL. When set, every mirror REST call
+	// goes to it as given, with no port mapping and no scheme guessing.
+	MirrorNodeRestUrl *string `json:"mirrorNodeRestUrl"`
 }
 
 type PingParams struct {
