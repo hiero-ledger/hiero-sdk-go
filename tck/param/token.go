@@ -144,3 +144,10 @@ type GetTokenNftInfoParams struct {
 	QueryPayment    *string `json:"queryPayment,omitempty"`
 	MaxQueryPayment *string `json:"maxQueryPayment,omitempty"`
 }
+
+type GetTokenInfoParams struct {
+	BaseParams
+	TokenId         *string `json:"tokenId,omitempty"`
+	QueryPayment    *string `json:"queryPayment,omitempty"`
+	MaxQueryPayment *string `json:"maxQueryPayment,omitempty"`
+}
