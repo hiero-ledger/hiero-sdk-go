@@ -19,6 +19,10 @@ import (
 
 const testSessionID = "mirror-node-rest-url"
 
+// localNetwork is a custom network on loopback. Setup with it builds the client without the
+// address book download that ClientForTestnet does.
+var localNetwork = map[string]string{"nodeIp": "127.0.0.1:50211", "nodeAccountId": "0.0.3", "mirrorNetworkIp": "127.0.0.1:5600"}
+
 // testMirror is a mirror REST stand-in that answers every request with a balance of 4200 tinybars.
 type testMirror struct {
 	*httptest.Server
@@ -101,7 +105,6 @@ func assertClosed(t *testing.T, transport hiero.HttpTransport) {
 }
 
 func TestSetupSendsMirrorRestCallsToMirrorNodeRestUrl(t *testing.T) {
-	localNetwork := map[string]string{"nodeIp": "127.0.0.1:50211", "nodeAccountId": "0.0.3", "mirrorNetworkIp": "127.0.0.1:5600"}
 	for name, network := range map[string]map[string]string{"testnet": nil, "local network": localNetwork} {
 		t.Run(name, func(t *testing.T) {
 			mirror := newTestMirror(t)
@@ -129,7 +132,7 @@ func TestSetupAcceptsTrailingSlash(t *testing.T) {
 	service := NewSdkService()
 	baseURL := mirror.baseURL() + "/"
 
-	if _, err := service.Setup(context.Background(), setupParams(t, &baseURL, nil)); err != nil {
+	if _, err := service.Setup(context.Background(), setupParams(t, &baseURL, localNetwork)); err != nil {
 		t.Fatalf("setup: %v", err)
 	}
 	defer service.Reset(context.Background(), param.BaseParams{SessionId: testSessionID})
@@ -152,7 +155,7 @@ func TestSetupRejectsInvalidMirrorNodeRestUrl(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			service := NewSdkService()
 
-			_, err := service.Setup(context.Background(), setupParams(t, &value, nil))
+			_, err := service.Setup(context.Background(), setupParams(t, &value, localNetwork))
 
 			var rpcErr *jrpc2.Error
 			if !errors.As(err, &rpcErr) || rpcErr.Code != response.InvalidParamsCode {
@@ -172,7 +175,7 @@ func TestResetClosesInjectedTransport(t *testing.T) {
 	mirror := newTestMirror(t)
 	service := NewSdkService()
 	baseURL := mirror.baseURL()
-	if _, err := service.Setup(context.Background(), setupParams(t, &baseURL, nil)); err != nil {
+	if _, err := service.Setup(context.Background(), setupParams(t, &baseURL, localNetwork)); err != nil {
 		t.Fatalf("setup: %v", err)
 	}
 	transport := injectedTransport(service)
@@ -186,12 +189,12 @@ func TestSetupClosesTransportOfReplacedClient(t *testing.T) {
 	first, second := newTestMirror(t), newTestMirror(t)
 	service := NewSdkService()
 	firstURL, secondURL := first.baseURL(), second.baseURL()
-	if _, err := service.Setup(context.Background(), setupParams(t, &firstURL, nil)); err != nil {
+	if _, err := service.Setup(context.Background(), setupParams(t, &firstURL, localNetwork)); err != nil {
 		t.Fatalf("first setup: %v", err)
 	}
 	replaced := injectedTransport(service)
 
-	if _, err := service.Setup(context.Background(), setupParams(t, &secondURL, nil)); err != nil {
+	if _, err := service.Setup(context.Background(), setupParams(t, &secondURL, localNetwork)); err != nil {
 		t.Fatalf("second setup: %v", err)
 	}
 	defer service.Reset(context.Background(), param.BaseParams{SessionId: testSessionID})
