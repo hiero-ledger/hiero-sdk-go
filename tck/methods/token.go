@@ -7,12 +7,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/hiero-ledger/hiero-sdk-go/tck/param"
 	"github.com/hiero-ledger/hiero-sdk-go/tck/response"
 	"github.com/hiero-ledger/hiero-sdk-go/tck/utils"
-	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
 	hiero "github.com/hiero-ledger/hiero-sdk-go/v2/sdk"
 )
 
@@ -1199,8 +1199,8 @@ func (t *TokenService) GetTokenInfo(_ context.Context, params param.GetTokenInfo
 		AutoRenewAccountId:  info.AutoRenewAccountID.String(),
 		TokenMemo:           info.TokenMemo,
 		CustomFees:          customFees,
-		TokenType:           services.TokenType(info.TokenType).String(),
-		SupplyType:          services.TokenSupplyType(info.SupplyType).String(),
+		TokenType:           strings.TrimPrefix(info.TokenType.String(), "TOKEN_TYPE_"),
+		SupplyType:          strings.TrimPrefix(info.SupplyType.String(), "TOKEN_SUPPLY_TYPE_"),
 		MaxSupply:           strconv.FormatInt(info.MaxSupply, 10),
 		Metadata:            hex.EncodeToString(info.Metadata),
 		LedgerId:            info.LedgerID.String(),
