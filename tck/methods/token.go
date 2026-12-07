@@ -12,6 +12,7 @@ import (
 	"github.com/hiero-ledger/hiero-sdk-go/tck/param"
 	"github.com/hiero-ledger/hiero-sdk-go/tck/response"
 	"github.com/hiero-ledger/hiero-sdk-go/tck/utils"
+	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
 	hiero "github.com/hiero-ledger/hiero-sdk-go/v2/sdk"
 )
 
@@ -1137,4 +1138,164 @@ func (t *TokenService) GetTokenNftInfo(_ context.Context, params param.GetTokenN
 	}
 
 	return result, nil
+}
+
+func (t *TokenService) GetTokenInfo(_ context.Context, params param.GetTokenInfoParams) (*response.TokenInfoResponse, error) {
+	query := hiero.NewTokenInfoQuery().SetGrpcDeadline(&threeSecondsDuration)
+
+	if params.TokenId != nil {
+		tokenId, err := hiero.TokenIDFromString(*params.TokenId)
+		if err != nil {
+			return nil, err
+		}
+		query.SetTokenID(tokenId)
+	}
+
+	if params.MaxQueryPayment != nil {
+		maxQueryPayment, err := strconv.ParseInt(*params.MaxQueryPayment, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse maxQuery payment: %w", err)
+		}
+		query.SetMaxQueryPayment(hiero.HbarFromTinybar(maxQueryPayment))
+	}
+
+	if params.QueryPayment != nil {
+		queryPayment, err := strconv.ParseInt(*params.QueryPayment, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse query payment: %w", err)
+		}
+		query.SetQueryPayment(hiero.HbarFromTinybar(queryPayment))
+	}
+
+	info, err := query.Execute(t.sdkService.GetClient(params.SessionId))
+	if err != nil {
+		return nil, err
+	}
+
+	customFees, err := mapTokenCustomFees(info.CustomFees)
+	if err != nil {
+		return nil, err
+	}
+
+	result := &response.TokenInfoResponse{
+		TokenId:             info.TokenID.String(),
+		Name:                info.Name,
+		Symbol:              info.Symbol,
+		Decimals:            info.Decimals,
+		TotalSupply:         strconv.FormatUint(info.TotalSupply, 10),
+		TreasuryAccountId:   info.Treasury.String(),
+		AdminKey:            tokenKeyString(info.AdminKey),
+		KycKey:              tokenKeyString(info.KycKey),
+		FreezeKey:           tokenKeyString(info.FreezeKey),
+		PauseKey:            tokenKeyString(info.PauseKey),
+		WipeKey:             tokenKeyString(info.WipeKey),
+		SupplyKey:           tokenKeyString(info.SupplyKey),
+		FeeScheduleKey:      tokenKeyString(info.FeeScheduleKey),
+		MetadataKey:         tokenKeyString(info.MetadataKey),
+		DefaultFreezeStatus: info.DefaultFreezeStatus,
+		DefaultKycStatus:    info.DefaultKycStatus,
+		PauseStatus:         info.PauseStatus,
+		IsDeleted:           info.Deleted,
+		AutoRenewAccountId:  info.AutoRenewAccountID.String(),
+		TokenMemo:           info.TokenMemo,
+		CustomFees:          customFees,
+		TokenType:           services.TokenType(info.TokenType).String(),
+		SupplyType:          services.TokenSupplyType(info.SupplyType).String(),
+		MaxSupply:           strconv.FormatInt(info.MaxSupply, 10),
+		Metadata:            hex.EncodeToString(info.Metadata),
+		LedgerId:            info.LedgerID.String(),
+	}
+
+	if info.AutoRenewPeriod != nil {
+		seconds := int64(*info.AutoRenewPeriod / time.Second)
+		result.AutoRenewPeriod = strconv.FormatInt(seconds, 10)
+	}
+
+	if info.ExpirationTime != nil && !info.ExpirationTime.IsZero() {
+		result.ExpirationTime = strconv.FormatInt(info.ExpirationTime.Unix(), 10)
+	}
+
+	return result, nil
+}
+
+func tokenKeyString(key hiero.Key) string {
+	if key == nil {
+		return ""
+	}
+	return key.String()
+}
+
+func mapTokenCustomFees(fees []hiero.Fee) ([]response.TokenCustomFeeResponse, error) {
+	// Empty fee schedule must encode as [].
+	result := make([]response.TokenCustomFeeResponse, 0, len(fees))
+
+	for _, fee := range fees {
+		var common hiero.CustomFee
+		var mapped response.TokenCustomFeeResponse
+
+		// TokenInfoQuery decodes fixed fees as pointer and other two as values.
+		switch fee := fee.(type) {
+		case *hiero.CustomFixedFee:
+			if fee == nil {
+				return nil, fmt.Errorf("nil fixed fee in token info")
+			}
+			common = fee.CustomFee
+			mapped.FixedFee = mapTokenFixedFee(fee)
+
+		case hiero.CustomFractionalFee:
+			common = fee.CustomFee
+			assessment := "inclusive"
+			if fee.AssessmentMethod == hiero.FeeAssessmentMethodExclusive {
+				assessment = "exclusive"
+			}
+			mapped.FractionalFee = &response.FractionalFeeResponse{
+				Numerator:        strconv.FormatInt(fee.Numerator, 10),
+				Denominator:      strconv.FormatInt(fee.Denominator, 10),
+				MinimumAmount:    strconv.FormatInt(fee.MinimumAmount, 10),
+				MaximumAmount:    strconv.FormatInt(fee.MaximumAmount, 10),
+				AssessmentMethod: assessment,
+			}
+
+		case hiero.CustomRoyaltyFee:
+			common = fee.CustomFee
+			mapped.RoyaltyFee = &response.RoyaltyFeeResponse{
+				Numerator:   strconv.FormatInt(fee.Numerator, 10),
+				Denominator: strconv.FormatInt(fee.Denominator, 10),
+				FallbackFee: mapTokenFixedFee(fee.FallbackFee),
+			}
+
+		default:
+			return nil, fmt.Errorf("unsupported token custom fee type %T", fee)
+		}
+
+		mapped.AllCollectorsAreExempt = common.AllCollectorsAreExempt
+		if id := common.FeeCollectorAccountID; id != nil {
+			mapped.FeeCollectorAccountId = &response.FeeCollectorAccountIdResponse{
+				Shard: strconv.FormatUint(id.Shard, 10),
+				Realm: strconv.FormatUint(id.Realm, 10),
+				Num:   strconv.FormatUint(id.Account, 10),
+			}
+		}
+
+		result = append(result, mapped)
+	}
+
+	return result, nil
+}
+
+func mapTokenFixedFee(fee *hiero.CustomFixedFee) *response.FixedFeeResponse {
+	if fee == nil {
+		return nil
+	}
+
+	result := &response.FixedFeeResponse{
+		Amount: strconv.FormatInt(fee.Amount, 10),
+	}
+
+	if fee.DenominationTokenID != nil {
+		id := fee.DenominationTokenID.String()
+		result.DenominatingTokenId = &id
+	}
+
+	return result
 }
