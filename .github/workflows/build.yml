@@ -32,7 +32,7 @@ jobs:
         runs-on: hiero-client-sdk-linux-medium
         steps:
             - name: Harden Runner
-              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
               with:
                 egress-policy: audit
 
@@ -42,7 +42,7 @@ jobs:
                 sudo apt-get install -y --no-install-recommends gcc libc6-dev libc-dev
 
             - name: Set up Go ${{ env.GO_VERSION }}
-              uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version: ${{ env.GO_VERSION }}
               id: go
@@ -77,12 +77,12 @@ jobs:
 
         steps:
             - name: Harden Runner
-              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
               with:
                   egress-policy: audit
 
             - name: Setup NodeJS
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                 node-version: ${{ env.NODE_VERSION }}
 
@@ -92,7 +92,7 @@ jobs:
                 sudo apt-get install -y --no-install-recommends gcc libc6-dev libc-dev
 
             - name: Set up Go ${{ env.GO_VERSION }}
-              uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version: ${{ env.GO_VERSION }}
               id: go
@@ -103,7 +103,7 @@ jobs:
             - name: Prepare Hiero Solo
               if: success() && matrix.test-type == 'e2e'
               id: solo
-              uses: hiero-ledger/hiero-solo-action@dd84e95ece32d42071c945214571099ffbed9cf2 # v0.27.0
+              uses: hiero-ledger/hiero-solo-action@a1c5cce8445d50a9805da15d9e70be3c2f56d769 # v0.28.0
               with:
                 installMirrorNode: true
                 hieroVersion: ${{ env.HIERO_VERSION }}
@@ -148,12 +148,12 @@ jobs:
 
         steps:
             - name: Harden Runner
-              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
               with:
                 egress-policy: audit
 
             - name: Setup NodeJS
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                 node-version: ${{ env.NODE_VERSION }}
 
@@ -163,7 +163,7 @@ jobs:
                 sudo apt-get install -y --no-install-recommends gcc libc6-dev libc-dev
 
             - name: Set up Go ${{ env.GO_VERSION }}
-              uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version: ${{ env.GO_VERSION }}
               id: go
@@ -173,7 +173,7 @@ jobs:
 
             - name: Prepare Hiero Solo
               id: solo
-              uses: hiero-ledger/hiero-solo-action@dd84e95ece32d42071c945214571099ffbed9cf2 # v0.27.0
+              uses: hiero-ledger/hiero-solo-action@a1c5cce8445d50a9805da15d9e70be3c2f56d769 # v0.28.0
               with:
                 installMirrorNode: true
                 hieroVersion: ${{ env.HIERO_VERSION }}
@@ -206,12 +206,12 @@ jobs:
 
         steps:
             - name: Harden Runner
-              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
               with:
                   egress-policy: audit
 
             - name: Setup NodeJS
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                 node-version: ${{ env.NODE_VERSION }}
 
@@ -221,7 +221,7 @@ jobs:
                 sudo apt-get install -y --no-install-recommends gcc libc6-dev libc-dev
 
             - name: Set up Go ${{ env.GO_VERSION }}
-              uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version: ${{ env.GO_VERSION }}
               id: go
@@ -234,7 +234,7 @@ jobs:
 
             - name: Prepare Hiero Solo
               id: solo
-              uses: hiero-ledger/hiero-solo-action@dd84e95ece32d42071c945214571099ffbed9cf2 # v0.27.0
+              uses: hiero-ledger/hiero-solo-action@a1c5cce8445d50a9805da15d9e70be3c2f56d769 # v0.28.0
               with:
                 installMirrorNode: true
                 hieroVersion: ${{ env.HIERO_VERSION }}
@@ -255,7 +255,7 @@ jobs:
         runs-on: hiero-client-sdk-linux-medium
         steps:
             - name: Harden Runner
-              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
               with:
                 egress-policy: audit
 
@@ -265,7 +265,7 @@ jobs:
                 sudo apt-get install -y --no-install-recommends gcc libc6-dev libc-dev
 
             - name: Set up Go ${{ env.GO_VERSION }}
-              uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version: ${{ env.GO_VERSION }}
               id: go
@@ -298,7 +298,7 @@ jobs:
         timeout-minutes: 45
         steps:
             - name: Harden Runner
-              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+              uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
               with:
                 egress-policy: audit
 
@@ -308,7 +308,7 @@ jobs:
                 sudo apt-get install -y --no-install-recommends gcc libc6-dev libc-dev
 
             - name: Set up Go ${{ env.GO_VERSION }}
-              uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version: ${{ env.GO_VERSION }}
               id: go
@@ -327,7 +327,7 @@ jobs:
                 echo "pid=$!" >> "${GITHUB_OUTPUT}"
 
             - name: Prepare Hiero Solo
-              uses: hiero-ledger/hiero-solo-action@dd84e95ece32d42071c945214571099ffbed9cf2 # v0.27.0
+              uses: hiero-ledger/hiero-solo-action@a1c5cce8445d50a9805da15d9e70be3c2f56d769 # v0.28.0
               with:
                 installMirrorNode: true
                 hieroVersion: ${{ env.HIERO_VERSION }}
