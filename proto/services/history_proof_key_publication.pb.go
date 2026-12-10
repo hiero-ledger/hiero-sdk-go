@@ -40,6 +40,7 @@ type HistoryProofKeyPublicationTransactionBody struct {
 	//
 	//	*HistoryProofKeyPublicationTransactionBody_ProofKey
 	//	*HistoryProofKeyPublicationTransactionBody_WrapsMessage
+	//	*HistoryProofKeyPublicationTransactionBody_KeyWitness
 	Data isHistoryProofKeyPublicationTransactionBody_Data `protobuf_oneof:"data"`
 	// *
 	// The id of the proof construction this publication is for.
@@ -47,9 +48,16 @@ type HistoryProofKeyPublicationTransactionBody struct {
 	// *
 	// The phase of the proof construction this key is being
 	// published for.
-	Phase         WrapsPhase `protobuf:"varint,4,opt,name=phase,proto3,enum=com.hedera.hapi.node.state.history.WrapsPhase" json:"phase,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Phase WrapsPhase `protobuf:"varint,4,opt,name=phase,proto3,enum=com.hedera.hapi.node.state.history.WrapsPhase" json:"phase,omitempty"`
+	// *
+	// For a key rotation's first WRAPS round, the submitting node's partial
+	// signature under the active hinTS construction over the exact upcoming
+	// hinTS verification key bytes. Its construction_id identifies the source
+	// hinTS generation, independently of this body's history construction_id.
+	// Required for key rotations and absent for genesis.
+	HintsPartialSignature *HintsPartialSignatureTransactionBody `protobuf:"bytes,5,opt,name=hints_partial_signature,json=hintsPartialSignature,proto3" json:"hints_partial_signature,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *HistoryProofKeyPublicationTransactionBody) Reset() {
@@ -107,6 +115,15 @@ func (x *HistoryProofKeyPublicationTransactionBody) GetWrapsMessage() []byte {
 	return nil
 }
 
+func (x *HistoryProofKeyPublicationTransactionBody) GetKeyWitness() *HintsKeyWitness {
+	if x != nil {
+		if x, ok := x.Data.(*HistoryProofKeyPublicationTransactionBody_KeyWitness); ok {
+			return x.KeyWitness
+		}
+	}
+	return nil
+}
+
 func (x *HistoryProofKeyPublicationTransactionBody) GetConstructionId() uint64 {
 	if x != nil {
 		return x.ConstructionId
@@ -119,6 +136,13 @@ func (x *HistoryProofKeyPublicationTransactionBody) GetPhase() WrapsPhase {
 		return x.Phase
 	}
 	return WrapsPhase_R1
+}
+
+func (x *HistoryProofKeyPublicationTransactionBody) GetHintsPartialSignature() *HintsPartialSignatureTransactionBody {
+	if x != nil {
+		return x.HintsPartialSignature
+	}
+	return nil
 }
 
 type isHistoryProofKeyPublicationTransactionBody_Data interface {
@@ -139,22 +163,37 @@ type HistoryProofKeyPublicationTransactionBody_WrapsMessage struct {
 	WrapsMessage []byte `protobuf:"bytes,2,opt,name=wraps_message,json=wrapsMessage,proto3,oneof"`
 }
 
+type HistoryProofKeyPublicationTransactionBody_KeyWitness struct {
+	// *
+	// A directly signed block witness for an adopted hinTS generation.
+	// Its target_hints_construction_id is independent of the history
+	// construction_id below. This publication does not require an in-progress
+	// WRAPS construction and may backfill a retired generation.
+	KeyWitness *HintsKeyWitness `protobuf:"bytes,6,opt,name=key_witness,json=keyWitness,proto3,oneof"`
+}
+
 func (*HistoryProofKeyPublicationTransactionBody_ProofKey) isHistoryProofKeyPublicationTransactionBody_Data() {
 }
 
 func (*HistoryProofKeyPublicationTransactionBody_WrapsMessage) isHistoryProofKeyPublicationTransactionBody_Data() {
 }
 
+func (*HistoryProofKeyPublicationTransactionBody_KeyWitness) isHistoryProofKeyPublicationTransactionBody_Data() {
+}
+
 var File_history_proof_key_publication_proto protoreflect.FileDescriptor
 
 const file_history_proof_key_publication_proto_rawDesc = "" +
 	"\n" +
-	"#history_proof_key_publication.proto\x12*com.hedera.hapi.services.auxiliary.history\x1a\x13history_types.proto\"\xe8\x01\n" +
+	"#history_proof_key_publication.proto\x12*com.hedera.hapi.services.auxiliary.history\x1a\x13history_types.proto\x1a\x1dhints_partial_signature.proto\"\xc9\x03\n" +
 	")HistoryProofKeyPublicationTransactionBody\x12\x1d\n" +
 	"\tproof_key\x18\x01 \x01(\fH\x00R\bproofKey\x12%\n" +
-	"\rwraps_message\x18\x02 \x01(\fH\x00R\fwrapsMessage\x12'\n" +
+	"\rwraps_message\x18\x02 \x01(\fH\x00R\fwrapsMessage\x12V\n" +
+	"\vkey_witness\x18\x06 \x01(\v23.com.hedera.hapi.node.state.history.HintsKeyWitnessH\x00R\n" +
+	"keyWitness\x12'\n" +
 	"\x0fconstruction_id\x18\x03 \x01(\x04R\x0econstructionId\x12D\n" +
-	"\x05phase\x18\x04 \x01(\x0e2..com.hedera.hapi.node.state.history.WrapsPhaseR\x05phaseB\x06\n" +
+	"\x05phase\x18\x04 \x01(\x0e2..com.hedera.hapi.node.state.history.WrapsPhaseR\x05phase\x12\x86\x01\n" +
+	"\x17hints_partial_signature\x18\x05 \x01(\v2N.com.hedera.hapi.services.auxiliary.hints.HintsPartialSignatureTransactionBodyR\x15hintsPartialSignatureB\x06\n" +
 	"\x04dataB5\n" +
 	"1com.hedera.hapi.services.auxiliary.history.legacyP\x01b\x06proto3"
 
@@ -173,15 +212,19 @@ func file_history_proof_key_publication_proto_rawDescGZIP() []byte {
 var file_history_proof_key_publication_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_history_proof_key_publication_proto_goTypes = []any{
 	(*HistoryProofKeyPublicationTransactionBody)(nil), // 0: com.hedera.hapi.services.auxiliary.history.HistoryProofKeyPublicationTransactionBody
-	(WrapsPhase)(0), // 1: com.hedera.hapi.node.state.history.WrapsPhase
+	(*HintsKeyWitness)(nil),                           // 1: com.hedera.hapi.node.state.history.HintsKeyWitness
+	(WrapsPhase)(0),                                   // 2: com.hedera.hapi.node.state.history.WrapsPhase
+	(*HintsPartialSignatureTransactionBody)(nil),      // 3: com.hedera.hapi.services.auxiliary.hints.HintsPartialSignatureTransactionBody
 }
 var file_history_proof_key_publication_proto_depIdxs = []int32{
-	1, // 0: com.hedera.hapi.services.auxiliary.history.HistoryProofKeyPublicationTransactionBody.phase:type_name -> com.hedera.hapi.node.state.history.WrapsPhase
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1, // 0: com.hedera.hapi.services.auxiliary.history.HistoryProofKeyPublicationTransactionBody.key_witness:type_name -> com.hedera.hapi.node.state.history.HintsKeyWitness
+	2, // 1: com.hedera.hapi.services.auxiliary.history.HistoryProofKeyPublicationTransactionBody.phase:type_name -> com.hedera.hapi.node.state.history.WrapsPhase
+	3, // 2: com.hedera.hapi.services.auxiliary.history.HistoryProofKeyPublicationTransactionBody.hints_partial_signature:type_name -> com.hedera.hapi.services.auxiliary.hints.HintsPartialSignatureTransactionBody
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_history_proof_key_publication_proto_init() }
@@ -190,9 +233,11 @@ func file_history_proof_key_publication_proto_init() {
 		return
 	}
 	file_history_types_proto_init()
+	file_hints_partial_signature_proto_init()
 	file_history_proof_key_publication_proto_msgTypes[0].OneofWrappers = []any{
 		(*HistoryProofKeyPublicationTransactionBody_ProofKey)(nil),
 		(*HistoryProofKeyPublicationTransactionBody_WrapsMessage)(nil),
+		(*HistoryProofKeyPublicationTransactionBody_KeyWitness)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
