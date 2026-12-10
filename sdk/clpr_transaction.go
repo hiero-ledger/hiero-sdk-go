@@ -10,8 +10,12 @@ import (
 // HIP-1535: shared helpers for the CLPR transactions.
 
 var errClprFieldNotSet = errors.New("must be explicitly set")
+var errClprConnectorIDMismatch = errors.New("connectorID does not match identityKey and salt")
+var errClprLockedStakeNegative = errors.New("lockedStake must not be negative")
+var errClprLockedStakeTooLarge = errors.New("lockedStake must not exceed 2^63-1 tinybars")
 var errClprConfigProofEmpty = errors.New("configProofBytes must not be empty")
 var errClprBodyUnsupported = errors.New("the SDK does not build this CLPR transaction")
+var errClprAdminKeyInvalid = errors.New("adminKey must be a non-empty key")
 
 func _ClprCannotSchedule(name string) error {
 	return fmt.Errorf("cannot schedule `%s`", name)
@@ -79,6 +83,24 @@ func _ClprBytesFromProtobuf(value []byte) []byte {
 	return _ClprCopyBytes(value)
 }
 
+func _ClprCopyAccountID(id *AccountID) *AccountID {
+	if id == nil {
+		return nil
+	}
+
+	accountID := *id
+	if id.AliasEvmAddress != nil {
+		evmAddress := _ClprCopyBytes(*id.AliasEvmAddress)
+		accountID.AliasEvmAddress = &evmAddress
+	}
+	if id.AliasKey != nil {
+		aliasKey := *id.AliasKey
+		accountID.AliasKey = &aliasKey
+	}
+
+	return &accountID
+}
+
 func _ClprCopyContractID(id *ContractID) *ContractID {
 	if id == nil {
 		return nil
@@ -87,4 +109,72 @@ func _ClprCopyContractID(id *ContractID) *ContractID {
 	contractID := *id
 	contractID.EvmAddress = _ClprCopyBytes(id.EvmAddress)
 	return &contractID
+}
+
+// _ClprCopyKey copies the mutable parts of a key without changing its type. A private key is
+// reduced to its public key, so a transaction never retains private key material.
+func _ClprCopyKey(key Key) Key {
+	switch k := key.(type) {
+	case PrivateKey:
+		return _ClprCopyPublicKey(k.PublicKey())
+	case *PrivateKey:
+		if k == nil {
+			return nil
+		}
+		return _ClprCopyPublicKey(k.PublicKey())
+	case PublicKey:
+		return _ClprCopyPublicKey(k)
+	case *PublicKey:
+		if k == nil {
+			return nil
+		}
+		copied := _ClprCopyPublicKey(*k)
+		return &copied
+	case ContractID:
+		return *_ClprCopyContractID(&k)
+	case *ContractID:
+		return _ClprCopyContractID(k)
+	case DelegatableContractID:
+		k.EvmAddress = _ClprCopyBytes(k.EvmAddress)
+		return k
+	case *DelegatableContractID:
+		if k == nil {
+			return nil
+		}
+		copied := *k
+		copied.EvmAddress = _ClprCopyBytes(k.EvmAddress)
+		return &copied
+	case KeyList:
+		return *_ClprCopyKeyList(&k)
+	case *KeyList:
+		return _ClprCopyKeyList(k)
+	}
+
+	return key
+}
+
+func _ClprCopyPublicKey(key PublicKey) PublicKey {
+	if key.ed25519PublicKey != nil {
+		key.ed25519PublicKey = &_Ed25519PublicKey{keyData: _ClprCopyBytes(key.ed25519PublicKey.keyData)}
+	}
+
+	return key
+}
+
+func _ClprCopyKeyList(list *KeyList) *KeyList {
+	if list == nil {
+		return nil
+	}
+
+	keys := make([]Key, len(list.keys))
+	for i, key := range list.keys {
+		keys[i] = _ClprCopyKey(key)
+	}
+
+	return &KeyList{keys: keys, threshold: list.threshold}
+}
+
+// _ClprKeyIsEmpty reports whether a key has nothing to put on the wire, such as PublicKey{}.
+func _ClprKeyIsEmpty(key Key) bool {
+	return key == nil || key._ToProtoKey().GetKey() == nil
 }

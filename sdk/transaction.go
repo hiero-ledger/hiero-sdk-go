@@ -376,6 +376,10 @@ func TransactionFromBytes(data []byte) (TransactionInterface, error) { // nolint
 		childTx = _ClprCreateChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCreateChannelTransaction](baseTx), first)
 	case *services.TransactionBody_ClprDeleteChannel:
 		childTx = _ClprDeleteChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeleteChannelTransaction](baseTx), first)
+	case *services.TransactionBody_ClprCreateConnector:
+		childTx = _ClprCreateConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCreateConnectorTransaction](baseTx), first)
+	case *services.TransactionBody_ClprDeleteConnector:
+		childTx = _ClprDeleteConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeleteConnectorTransaction](baseTx), first)
 	case *services.TransactionBody_ClprEndpointPublication:
 		return nil, fmt.Errorf("TransactionFromBytes does not support clpr_endpoint_publication: %w", errClprBodyUnsupported)
 	case *services.TransactionBody_ClprMaintenance:
