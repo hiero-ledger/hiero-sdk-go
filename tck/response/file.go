@@ -7,6 +7,10 @@ type FileResponse struct {
 	Status string `json:"status"`
 }
 
+type FileContentsResponse struct {
+	Contents string `json:"contents"`
+}
+
 type FileInfoResponse struct {
 	FileId         string   `json:"fileId"`
 	Size           string   `json:"size"`

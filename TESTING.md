@@ -24,6 +24,14 @@ Fuzz tests feed generated inputs to the SDK's parsers and decoders to find input
 |---|---|
 | `FuzzRLPItemRead` | `RLPItem.Read`, and checks that decoded items encode and decode back to the same item |
 | `FuzzABIDecode` | `NewType` and `Decode` |
+| `FuzzPrivateKeyFromString` | `PrivateKeyFromString` and its `Der`, `Ed25519` and `ECDSA` variants, and checks that a parsed key's `String()` parses again to the same key |
+| `FuzzPublicKeyFromString` | `PublicKeyFromString` and its `Ed25519` and `ECDSA` variants, with the same round trip check |
+| `FuzzKeyFromBytes` | `KeyFromBytes`, and `PrivateKeyFromBytes` and `PublicKeyFromBytes` with their `Der`, `Ed25519` and `ECDSA` variants |
+| `FuzzEntityIDFromString` | `AccountIDFromString`, `ContractIDFromString`, `FileIDFromString`, `TokenIDFromString`, `TopicIDFromString` and `ScheduleIDFromString`, and checks that a parsed ID's `String()` parses again to the same ID |
+| `FuzzHbarFromString` | `HbarFromString`, and checks that a parsed amount's `String()` parses again to the same amount |
+| `FuzzMnemonicFromString` | `MnemonicFromString`, and deriving keys from the parsed mnemonic |
+| `FuzzEthereumTransactionDataFromBytes` | `EthereumTransactionDataFromBytes`, and checks that encoding a decoded transaction gives the same bytes every time |
+| `FuzzTransactionFromBytes` | `TransactionFromBytes`, and the read-only functions called on the result, such as `TransactionToBytes` and `TransactionGetSignatures` |
 
 Each target has a seed corpus: the inputs added with `f.Add` in the test, and the files in `sdk/testdata/fuzz/<FuzzTarget>/`. The unit test command above runs every seed as a normal test, so the seed corpus is checked on every PR. New inputs are only generated with the `-fuzz` flag, which the [Fuzz Tests workflow](.github/workflows/fuzz.yml) runs every night for 5 minutes per target.
 
