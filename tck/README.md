@@ -95,3 +95,18 @@ Your TCK server is now running inside Docker! 🚀 You can now execute tests and
 Need help? Reach out to the team! 💬👨‍💻
 
 Happy coding! 💻✨
+
+## CLPR draft contract fixtures
+
+Run the CLPR proof-query and Mirror lookup cases against the checked-out
+Go TCK adapter. Point `CLPR_TCK_FIXTURES` to `test/fixtures/clpr` from
+[Hiero SDK TCK #924](https://github.com/hiero-ledger/hiero-sdk-tck/pull/924)
+at `089a43e7aca6476ec7f4185326ca0c00b63930f2`.
+
+```sh
+CLPR_TCK_FIXTURES=/absolute/path/to/test/fixtures/clpr go test -race -v ./...
+```
+
+These cases use local gRPC and HTTP fixtures. The Go adapter exercises all
+four methods through JSON-RPC, including proof bytes, request targets, query
+payments, uint64 boundaries, timestamps, and nullable Mirror fields.

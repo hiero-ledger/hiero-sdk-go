@@ -989,14 +989,8 @@ const (
 	// Update the local CLPR ledger configuration.
 	HederaFunctionality_ClprUpdateLedgerConfiguration HederaFunctionality = 117
 	// *
-	// Register a new CLPR Channel to a peer ledger.
-	HederaFunctionality_ClprRegisterChannel HederaFunctionality = 118
-	// *
-	// Complete a PENDING CLPR Channel (reveal phase).
-	HederaFunctionality_ClprCompleteChannel HederaFunctionality = 119
-	// *
 	// Initiate graceful closure of a CLPR Channel.
-	HederaFunctionality_ClprCloseChannel HederaFunctionality = 120
+	HederaFunctionality_ClprDeleteChannel HederaFunctionality = 120
 	// *
 	// Get the current CLPR ledger configuration.
 	HederaFunctionality_ClprGetLedgerConfiguration HederaFunctionality = 121
@@ -1004,14 +998,11 @@ const (
 	// Submit a bundle of cross-ledger messages from a peer sync.
 	HederaFunctionality_ClprSubmitBundle HederaFunctionality = 122
 	// *
-	// Register a Connector on the CLPR Service.
-	HederaFunctionality_ClprRegisterConnector HederaFunctionality = 124
+	// Create a Connector on the CLPR Service.
+	HederaFunctionality_ClprCreateConnector HederaFunctionality = 124
 	// *
 	// Remove a Connector from the CLPR Service.
-	HederaFunctionality_ClprDeregisterConnector HederaFunctionality = 125
-	// *
-	// Complete a Connector registration (reveal phase).
-	HederaFunctionality_ClprCompleteConnector HederaFunctionality = 126
+	HederaFunctionality_ClprDeleteConnector HederaFunctionality = 125
 	// *
 	// Self-publish a node's CLPR endpoint into a manifest construction (spec §2.4.1 /
 	// `dev-context/clpr-endpoint-self-publication-design.md`).
@@ -1025,6 +1016,8 @@ const (
 	// *
 	// Remove a peer endpoint from a CLPR Channel's cached endpoint manifest.
 	HederaFunctionality_ClprEvictPeerEndpoint HederaFunctionality = 130
+	// * Create a CLPR channel in a single transaction.
+	HederaFunctionality_ClprCreateChannel HederaFunctionality = 131
 )
 
 // Enum value maps for HederaFunctionality.
@@ -1130,18 +1123,16 @@ var (
 		115: "RegisteredNodeDelete",
 		116: "MigrationRootHashVote",
 		117: "ClprUpdateLedgerConfiguration",
-		118: "ClprRegisterChannel",
-		119: "ClprCompleteChannel",
-		120: "ClprCloseChannel",
+		120: "ClprDeleteChannel",
 		121: "ClprGetLedgerConfiguration",
 		122: "ClprSubmitBundle",
-		124: "ClprRegisterConnector",
-		125: "ClprDeregisterConnector",
-		126: "ClprCompleteConnector",
+		124: "ClprCreateConnector",
+		125: "ClprDeleteConnector",
 		127: "ClprEndpointPublication",
 		128: "ClprGetEndpointManifest",
 		129: "ClprMaintenance",
 		130: "ClprEvictPeerEndpoint",
+		131: "ClprCreateChannel",
 	}
 	HederaFunctionality_value = map[string]int32{
 		"NONE":                          0,
@@ -1244,18 +1235,16 @@ var (
 		"RegisteredNodeDelete":          115,
 		"MigrationRootHashVote":         116,
 		"ClprUpdateLedgerConfiguration": 117,
-		"ClprRegisterChannel":           118,
-		"ClprCompleteChannel":           119,
-		"ClprCloseChannel":              120,
+		"ClprDeleteChannel":             120,
 		"ClprGetLedgerConfiguration":    121,
 		"ClprSubmitBundle":              122,
-		"ClprRegisterConnector":         124,
-		"ClprDeregisterConnector":       125,
-		"ClprCompleteConnector":         126,
+		"ClprCreateConnector":           124,
+		"ClprDeleteConnector":           125,
 		"ClprEndpointPublication":       127,
 		"ClprGetEndpointManifest":       128,
 		"ClprMaintenance":               129,
 		"ClprEvictPeerEndpoint":         130,
+		"ClprCreateChannel":             131,
 	}
 )
 
@@ -6133,7 +6122,7 @@ const file_basic_types_proto_rawDesc = "" +
 	"\x12PauseNotApplicable\x10\x00\x12\n" +
 	"\n" +
 	"\x06Paused\x10\x01\x12\f\n" +
-	"\bUnpaused\x10\x02*\xa3\x14\n" +
+	"\bUnpaused\x10\x02*\xe9\x13\n" +
 	"\x13HederaFunctionality\x12\b\n" +
 	"\x04NONE\x10\x00\x12\x12\n" +
 	"\x0eCryptoTransfer\x10\x01\x12\x10\n" +
@@ -6244,19 +6233,17 @@ const file_basic_types_proto_rawDesc = "" +
 	"\x14RegisteredNodeUpdate\x10r\x12\x18\n" +
 	"\x14RegisteredNodeDelete\x10s\x12\x19\n" +
 	"\x15MigrationRootHashVote\x10t\x12!\n" +
-	"\x1dClprUpdateLedgerConfiguration\x10u\x12\x17\n" +
-	"\x13ClprRegisterChannel\x10v\x12\x17\n" +
-	"\x13ClprCompleteChannel\x10w\x12\x14\n" +
-	"\x10ClprCloseChannel\x10x\x12\x1e\n" +
+	"\x1dClprUpdateLedgerConfiguration\x10u\x12\x15\n" +
+	"\x11ClprDeleteChannel\x10x\x12\x1e\n" +
 	"\x1aClprGetLedgerConfiguration\x10y\x12\x14\n" +
-	"\x10ClprSubmitBundle\x10z\x12\x19\n" +
-	"\x15ClprRegisterConnector\x10|\x12\x1b\n" +
-	"\x17ClprDeregisterConnector\x10}\x12\x19\n" +
-	"\x15ClprCompleteConnector\x10~\x12\x1b\n" +
+	"\x10ClprSubmitBundle\x10z\x12\x17\n" +
+	"\x13ClprCreateConnector\x10|\x12\x17\n" +
+	"\x13ClprDeleteConnector\x10}\x12\x1b\n" +
 	"\x17ClprEndpointPublication\x10\x7f\x12\x1c\n" +
 	"\x17ClprGetEndpointManifest\x10\x80\x01\x12\x14\n" +
 	"\x0fClprMaintenance\x10\x81\x01\x12\x1a\n" +
-	"\x15ClprEvictPeerEndpoint\x10\x82\x01B&\n" +
+	"\x15ClprEvictPeerEndpoint\x10\x82\x01\x12\x16\n" +
+	"\x11ClprCreateChannel\x10\x83\x01B&\n" +
 	"\"com.hederahashgraph.api.proto.javaP\x01b\x06proto3"
 
 var (

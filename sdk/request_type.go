@@ -199,18 +199,16 @@ const (
 	RequestTypeRegisteredNodeDelete          RequestType = 115
 	RequestTypeMigrationRootHashVote         RequestType = 116
 	RequestTypeClprUpdateLedgerConfiguration RequestType = 117
-	RequestTypeClprRegisterChannel           RequestType = 118
-	RequestTypeClprCompleteChannel           RequestType = 119
-	RequestTypeClprCloseChannel              RequestType = 120
+	RequestTypeClprDeleteChannel             RequestType = 120
 	RequestTypeClprGetLedgerConfiguration    RequestType = 121
 	RequestTypeClprSubmitBundle              RequestType = 122
-	RequestTypeClprRegisterConnector         RequestType = 124
-	RequestTypeClprDeregisterConnector       RequestType = 125
-	RequestTypeClprCompleteConnector         RequestType = 126
+	RequestTypeClprCreateConnector           RequestType = 124
+	RequestTypeClprDeleteConnector           RequestType = 125
 	RequestTypeClprEndpointPublication       RequestType = 127
 	RequestTypeClprGetEndpointManifest       RequestType = 128
 	RequestTypeClprMaintenance               RequestType = 129
 	RequestTypeClprEvictPeerEndpoint         RequestType = 130
+	RequestTypeClprCreateChannel             RequestType = 131
 )
 
 // String() returns a string representation of the status
@@ -424,22 +422,16 @@ func (requestType RequestType) String() string { // nolint
 		return "MIGRATION_ROOT_HASH_VOTE"
 	case RequestTypeClprUpdateLedgerConfiguration:
 		return "CLPR_UPDATE_LEDGER_CONFIGURATION"
-	case RequestTypeClprRegisterChannel:
-		return "CLPR_REGISTER_CHANNEL"
-	case RequestTypeClprCompleteChannel:
-		return "CLPR_COMPLETE_CHANNEL"
-	case RequestTypeClprCloseChannel:
-		return "CLPR_CLOSE_CHANNEL"
+	case RequestTypeClprDeleteChannel:
+		return "CLPR_DELETE_CHANNEL"
 	case RequestTypeClprGetLedgerConfiguration:
 		return "CLPR_GET_LEDGER_CONFIGURATION"
 	case RequestTypeClprSubmitBundle:
 		return "CLPR_SUBMIT_BUNDLE"
-	case RequestTypeClprRegisterConnector:
-		return "CLPR_REGISTER_CONNECTOR"
-	case RequestTypeClprDeregisterConnector:
-		return "CLPR_DEREGISTER_CONNECTOR"
-	case RequestTypeClprCompleteConnector:
-		return "CLPR_COMPLETE_CONNECTOR"
+	case RequestTypeClprCreateConnector:
+		return "CLPR_CREATE_CONNECTOR"
+	case RequestTypeClprDeleteConnector:
+		return "CLPR_DELETE_CONNECTOR"
 	case RequestTypeClprEndpointPublication:
 		return "CLPR_ENDPOINT_PUBLICATION"
 	case RequestTypeClprGetEndpointManifest:
@@ -448,6 +440,8 @@ func (requestType RequestType) String() string { // nolint
 		return "CLPR_MAINTENANCE"
 	case RequestTypeClprEvictPeerEndpoint:
 		return "CLPR_EVICT_PEER_ENDPOINT"
+	case RequestTypeClprCreateChannel:
+		return "CLPR_CREATE_CHANNEL"
 	}
 
 	panic(fmt.Sprintf("unreachable: RequestType.String() switch statement is non-exhaustive. RequestType: %v", uint32(requestType)))

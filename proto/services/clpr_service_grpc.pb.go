@@ -30,14 +30,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ClprService_RegisterChannel_FullMethodName           = "/proto.ClprService/registerChannel"
-	ClprService_CompleteChannel_FullMethodName           = "/proto.ClprService/completeChannel"
-	ClprService_CloseChannel_FullMethodName              = "/proto.ClprService/closeChannel"
+	ClprService_CreateChannel_FullMethodName             = "/proto.ClprService/createChannel"
+	ClprService_DeleteChannel_FullMethodName             = "/proto.ClprService/deleteChannel"
 	ClprService_EvictPeerEndpoint_FullMethodName         = "/proto.ClprService/evictPeerEndpoint"
 	ClprService_SubmitBundle_FullMethodName              = "/proto.ClprService/submitBundle"
-	ClprService_RegisterConnector_FullMethodName         = "/proto.ClprService/registerConnector"
-	ClprService_DeregisterConnector_FullMethodName       = "/proto.ClprService/deregisterConnector"
-	ClprService_CompleteConnector_FullMethodName         = "/proto.ClprService/completeConnector"
+	ClprService_CreateConnector_FullMethodName           = "/proto.ClprService/createConnector"
+	ClprService_DeleteConnector_FullMethodName           = "/proto.ClprService/deleteConnector"
 	ClprService_UpdateLedgerConfiguration_FullMethodName = "/proto.ClprService/updateLedgerConfiguration"
 	ClprService_GetLedgerConfiguration_FullMethodName    = "/proto.ClprService/getLedgerConfiguration"
 	ClprService_GetEndpointManifest_FullMethodName       = "/proto.ClprService/getEndpointManifest"
@@ -51,29 +49,16 @@ const (
 // The CLPR Service manages cross-ledger channels and messaging between
 // independent ledger networks using the Cross Ledger Protocol.
 type ClprServiceClient interface {
+	// * Create a channel using a ClprCreateChannelTransactionBody.
+	CreateChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
 	// *
-	// Register a new cross-ledger channel (Phase 1: Commit).
-	// <p>
-	// Reserves a channel by committing an ownership hash.
-	// Permissionless - any payer can register.<br/>
-	// The request body MUST be a
-	// [ClprRegisterChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprRegisterChannelTransactionBody)
-	RegisterChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
-	// *
-	// Complete a pending channel commitment (Phase 2: Reveal).
-	// <p>
-	// Reveals the preimage and proves key ownership to activate the channel.<br/>
-	// The request body MUST be a
-	// [ClprCompleteChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprCompleteChannelTransactionBody)
-	CompleteChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
-	// *
-	// Close a cross-ledger channel.
+	// Request deletion of a cross-ledger channel.
 	// <p>
 	// Initiates graceful closure of a CLPR channel.
 	// Requires the CLPR admin key.<br/>
 	// The request body MUST be a
-	// [ClprCloseChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprCloseChannelTransactionBody)
-	CloseChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
+	// [ClprDeleteChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprDeleteChannelTransactionBody)
+	DeleteChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
 	// *
 	// Remove a peer endpoint from a channel's cached endpoint manifest.
 	// <p>
@@ -90,28 +75,17 @@ type ClprServiceClient interface {
 	// [ClprSubmitBundleTransactionBody](#com.hedera.hapi.node.clpr.ClprSubmitBundleTransactionBody)
 	SubmitBundle(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
 	// *
-	// Register a Connector commitment on the CLPR Service (Phase 1: Commit).
-	// <p>
-	// Permissionless. Stores a commitment hash on-ledger so the reveal
-	// phase can verify key ownership. Rejects a commitment that is already
-	// registered.<br/>
+	// Create a connector on an existing channel. The identity key signs the transaction.<br/>
 	// The request body MUST be a
-	// [ClprRegisterConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprRegisterConnectorTransactionBody)
-	RegisterConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
+	// [ClprCreateConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprCreateConnectorTransactionBody)
+	CreateConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
 	// *
-	// Deregister a connector from the CLPR Service.
+	// Delete a connector from the CLPR Service.
 	// <p>
 	// Removes a connector and returns any locked stake.<br/>
 	// The request body MUST be a
-	// [ClprDeregisterConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprDeregisterConnectorTransactionBody)
-	DeregisterConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
-	// *
-	// Complete a connector commitment (Phase 2: Reveal).
-	// <p>
-	// Reveals the preimage and proves key ownership to register the connector.<br/>
-	// The request body MUST be a
-	// [ClprCompleteConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprCompleteConnectorTransactionBody)
-	CompleteConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
+	// [ClprDeleteConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprDeleteConnectorTransactionBody)
+	DeleteConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error)
 	// *
 	// Update the ledger configuration for CLPR.
 	// <p>
@@ -133,7 +107,7 @@ type ClprServiceClient interface {
 	// <p>
 	// Public read (no admin authorization). The response carries the manifest singleton and
 	// a StateProof suitable as {@code endpoint_manifest_proof_bytes} for a peer's
-	// {@code ClprCompleteChannel} (spec PR #332).<br/>
+	// {@code ClprCreateChannel} (spec PR #332).<br/>
 	// The request body MUST be a
 	// [ClprGetEndpointManifestQuery](#com.hedera.hapi.node.clpr.ClprGetEndpointManifestQuery)<br/>
 	// The response body SHALL be a
@@ -149,30 +123,20 @@ func NewClprServiceClient(cc grpc.ClientConnInterface) ClprServiceClient {
 	return &clprServiceClient{cc}
 }
 
-func (c *clprServiceClient) RegisterChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
+func (c *clprServiceClient) CreateChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(TransactionResponse)
-	err := c.cc.Invoke(ctx, ClprService_RegisterChannel_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ClprService_CreateChannel_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *clprServiceClient) CompleteChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
+func (c *clprServiceClient) DeleteChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(TransactionResponse)
-	err := c.cc.Invoke(ctx, ClprService_CompleteChannel_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *clprServiceClient) CloseChannel(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TransactionResponse)
-	err := c.cc.Invoke(ctx, ClprService_CloseChannel_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ClprService_DeleteChannel_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -199,30 +163,20 @@ func (c *clprServiceClient) SubmitBundle(ctx context.Context, in *Transaction, o
 	return out, nil
 }
 
-func (c *clprServiceClient) RegisterConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
+func (c *clprServiceClient) CreateConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(TransactionResponse)
-	err := c.cc.Invoke(ctx, ClprService_RegisterConnector_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ClprService_CreateConnector_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *clprServiceClient) DeregisterConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
+func (c *clprServiceClient) DeleteConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(TransactionResponse)
-	err := c.cc.Invoke(ctx, ClprService_DeregisterConnector_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *clprServiceClient) CompleteConnector(ctx context.Context, in *Transaction, opts ...grpc.CallOption) (*TransactionResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TransactionResponse)
-	err := c.cc.Invoke(ctx, ClprService_CompleteConnector_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ClprService_DeleteConnector_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -267,29 +221,16 @@ func (c *clprServiceClient) GetEndpointManifest(ctx context.Context, in *Query, 
 // The CLPR Service manages cross-ledger channels and messaging between
 // independent ledger networks using the Cross Ledger Protocol.
 type ClprServiceServer interface {
+	// * Create a channel using a ClprCreateChannelTransactionBody.
+	CreateChannel(context.Context, *Transaction) (*TransactionResponse, error)
 	// *
-	// Register a new cross-ledger channel (Phase 1: Commit).
-	// <p>
-	// Reserves a channel by committing an ownership hash.
-	// Permissionless - any payer can register.<br/>
-	// The request body MUST be a
-	// [ClprRegisterChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprRegisterChannelTransactionBody)
-	RegisterChannel(context.Context, *Transaction) (*TransactionResponse, error)
-	// *
-	// Complete a pending channel commitment (Phase 2: Reveal).
-	// <p>
-	// Reveals the preimage and proves key ownership to activate the channel.<br/>
-	// The request body MUST be a
-	// [ClprCompleteChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprCompleteChannelTransactionBody)
-	CompleteChannel(context.Context, *Transaction) (*TransactionResponse, error)
-	// *
-	// Close a cross-ledger channel.
+	// Request deletion of a cross-ledger channel.
 	// <p>
 	// Initiates graceful closure of a CLPR channel.
 	// Requires the CLPR admin key.<br/>
 	// The request body MUST be a
-	// [ClprCloseChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprCloseChannelTransactionBody)
-	CloseChannel(context.Context, *Transaction) (*TransactionResponse, error)
+	// [ClprDeleteChannelTransactionBody](#com.hedera.hapi.node.clpr.ClprDeleteChannelTransactionBody)
+	DeleteChannel(context.Context, *Transaction) (*TransactionResponse, error)
 	// *
 	// Remove a peer endpoint from a channel's cached endpoint manifest.
 	// <p>
@@ -306,28 +247,17 @@ type ClprServiceServer interface {
 	// [ClprSubmitBundleTransactionBody](#com.hedera.hapi.node.clpr.ClprSubmitBundleTransactionBody)
 	SubmitBundle(context.Context, *Transaction) (*TransactionResponse, error)
 	// *
-	// Register a Connector commitment on the CLPR Service (Phase 1: Commit).
-	// <p>
-	// Permissionless. Stores a commitment hash on-ledger so the reveal
-	// phase can verify key ownership. Rejects a commitment that is already
-	// registered.<br/>
+	// Create a connector on an existing channel. The identity key signs the transaction.<br/>
 	// The request body MUST be a
-	// [ClprRegisterConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprRegisterConnectorTransactionBody)
-	RegisterConnector(context.Context, *Transaction) (*TransactionResponse, error)
+	// [ClprCreateConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprCreateConnectorTransactionBody)
+	CreateConnector(context.Context, *Transaction) (*TransactionResponse, error)
 	// *
-	// Deregister a connector from the CLPR Service.
+	// Delete a connector from the CLPR Service.
 	// <p>
 	// Removes a connector and returns any locked stake.<br/>
 	// The request body MUST be a
-	// [ClprDeregisterConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprDeregisterConnectorTransactionBody)
-	DeregisterConnector(context.Context, *Transaction) (*TransactionResponse, error)
-	// *
-	// Complete a connector commitment (Phase 2: Reveal).
-	// <p>
-	// Reveals the preimage and proves key ownership to register the connector.<br/>
-	// The request body MUST be a
-	// [ClprCompleteConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprCompleteConnectorTransactionBody)
-	CompleteConnector(context.Context, *Transaction) (*TransactionResponse, error)
+	// [ClprDeleteConnectorTransactionBody](#com.hedera.hapi.node.clpr.ClprDeleteConnectorTransactionBody)
+	DeleteConnector(context.Context, *Transaction) (*TransactionResponse, error)
 	// *
 	// Update the ledger configuration for CLPR.
 	// <p>
@@ -349,7 +279,7 @@ type ClprServiceServer interface {
 	// <p>
 	// Public read (no admin authorization). The response carries the manifest singleton and
 	// a StateProof suitable as {@code endpoint_manifest_proof_bytes} for a peer's
-	// {@code ClprCompleteChannel} (spec PR #332).<br/>
+	// {@code ClprCreateChannel} (spec PR #332).<br/>
 	// The request body MUST be a
 	// [ClprGetEndpointManifestQuery](#com.hedera.hapi.node.clpr.ClprGetEndpointManifestQuery)<br/>
 	// The response body SHALL be a
@@ -365,14 +295,11 @@ type ClprServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedClprServiceServer struct{}
 
-func (UnimplementedClprServiceServer) RegisterChannel(context.Context, *Transaction) (*TransactionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RegisterChannel not implemented")
+func (UnimplementedClprServiceServer) CreateChannel(context.Context, *Transaction) (*TransactionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateChannel not implemented")
 }
-func (UnimplementedClprServiceServer) CompleteChannel(context.Context, *Transaction) (*TransactionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CompleteChannel not implemented")
-}
-func (UnimplementedClprServiceServer) CloseChannel(context.Context, *Transaction) (*TransactionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CloseChannel not implemented")
+func (UnimplementedClprServiceServer) DeleteChannel(context.Context, *Transaction) (*TransactionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteChannel not implemented")
 }
 func (UnimplementedClprServiceServer) EvictPeerEndpoint(context.Context, *Transaction) (*TransactionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method EvictPeerEndpoint not implemented")
@@ -380,14 +307,11 @@ func (UnimplementedClprServiceServer) EvictPeerEndpoint(context.Context, *Transa
 func (UnimplementedClprServiceServer) SubmitBundle(context.Context, *Transaction) (*TransactionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SubmitBundle not implemented")
 }
-func (UnimplementedClprServiceServer) RegisterConnector(context.Context, *Transaction) (*TransactionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RegisterConnector not implemented")
+func (UnimplementedClprServiceServer) CreateConnector(context.Context, *Transaction) (*TransactionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateConnector not implemented")
 }
-func (UnimplementedClprServiceServer) DeregisterConnector(context.Context, *Transaction) (*TransactionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeregisterConnector not implemented")
-}
-func (UnimplementedClprServiceServer) CompleteConnector(context.Context, *Transaction) (*TransactionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CompleteConnector not implemented")
+func (UnimplementedClprServiceServer) DeleteConnector(context.Context, *Transaction) (*TransactionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteConnector not implemented")
 }
 func (UnimplementedClprServiceServer) UpdateLedgerConfiguration(context.Context, *Transaction) (*TransactionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateLedgerConfiguration not implemented")
@@ -419,56 +343,38 @@ func RegisterClprServiceServer(s grpc.ServiceRegistrar, srv ClprServiceServer) {
 	s.RegisterService(&ClprService_ServiceDesc, srv)
 }
 
-func _ClprService_RegisterChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ClprService_CreateChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Transaction)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ClprServiceServer).RegisterChannel(ctx, in)
+		return srv.(ClprServiceServer).CreateChannel(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ClprService_RegisterChannel_FullMethodName,
+		FullMethod: ClprService_CreateChannel_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClprServiceServer).RegisterChannel(ctx, req.(*Transaction))
+		return srv.(ClprServiceServer).CreateChannel(ctx, req.(*Transaction))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ClprService_CompleteChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ClprService_DeleteChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Transaction)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ClprServiceServer).CompleteChannel(ctx, in)
+		return srv.(ClprServiceServer).DeleteChannel(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ClprService_CompleteChannel_FullMethodName,
+		FullMethod: ClprService_DeleteChannel_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClprServiceServer).CompleteChannel(ctx, req.(*Transaction))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ClprService_CloseChannel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(Transaction)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ClprServiceServer).CloseChannel(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ClprService_CloseChannel_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClprServiceServer).CloseChannel(ctx, req.(*Transaction))
+		return srv.(ClprServiceServer).DeleteChannel(ctx, req.(*Transaction))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -509,56 +415,38 @@ func _ClprService_SubmitBundle_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ClprService_RegisterConnector_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ClprService_CreateConnector_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Transaction)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ClprServiceServer).RegisterConnector(ctx, in)
+		return srv.(ClprServiceServer).CreateConnector(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ClprService_RegisterConnector_FullMethodName,
+		FullMethod: ClprService_CreateConnector_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClprServiceServer).RegisterConnector(ctx, req.(*Transaction))
+		return srv.(ClprServiceServer).CreateConnector(ctx, req.(*Transaction))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ClprService_DeregisterConnector_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ClprService_DeleteConnector_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Transaction)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ClprServiceServer).DeregisterConnector(ctx, in)
+		return srv.(ClprServiceServer).DeleteConnector(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ClprService_DeregisterConnector_FullMethodName,
+		FullMethod: ClprService_DeleteConnector_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClprServiceServer).DeregisterConnector(ctx, req.(*Transaction))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ClprService_CompleteConnector_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(Transaction)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ClprServiceServer).CompleteConnector(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ClprService_CompleteConnector_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClprServiceServer).CompleteConnector(ctx, req.(*Transaction))
+		return srv.(ClprServiceServer).DeleteConnector(ctx, req.(*Transaction))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -625,16 +513,12 @@ var ClprService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*ClprServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "registerChannel",
-			Handler:    _ClprService_RegisterChannel_Handler,
+			MethodName: "createChannel",
+			Handler:    _ClprService_CreateChannel_Handler,
 		},
 		{
-			MethodName: "completeChannel",
-			Handler:    _ClprService_CompleteChannel_Handler,
-		},
-		{
-			MethodName: "closeChannel",
-			Handler:    _ClprService_CloseChannel_Handler,
+			MethodName: "deleteChannel",
+			Handler:    _ClprService_DeleteChannel_Handler,
 		},
 		{
 			MethodName: "evictPeerEndpoint",
@@ -645,16 +529,12 @@ var ClprService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ClprService_SubmitBundle_Handler,
 		},
 		{
-			MethodName: "registerConnector",
-			Handler:    _ClprService_RegisterConnector_Handler,
+			MethodName: "createConnector",
+			Handler:    _ClprService_CreateConnector_Handler,
 		},
 		{
-			MethodName: "deregisterConnector",
-			Handler:    _ClprService_DeregisterConnector_Handler,
-		},
-		{
-			MethodName: "completeConnector",
-			Handler:    _ClprService_CompleteConnector_Handler,
+			MethodName: "deleteConnector",
+			Handler:    _ClprService_DeleteConnector_Handler,
 		},
 		{
 			MethodName: "updateLedgerConfiguration",

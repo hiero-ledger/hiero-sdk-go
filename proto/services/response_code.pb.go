@@ -1316,13 +1316,10 @@ const (
 	// (service_endpoint, tls_certificate, or ecdsa_signing_key).
 	ResponseCodeEnum_CLPR_INVALID_SEED_ENDPOINT ResponseCodeEnum = 541
 	// *
-	// A CLPR Channel with the given channel_id already exists, or (on
-	// registerChannel) the ownership commitment is already registered, either
-	// pending reveal or bound to an existing Channel in any status, including
-	// CLOSED.
+	// A CLPR Channel with the given channel_id already exists.
 	ResponseCodeEnum_CLPR_CHANNEL_ALREADY_EXISTS ResponseCodeEnum = 542
 	// *
-	// The signature on the CLPR channel completion is invalid.
+	// The CLPR connector ownership signature is invalid.
 	ResponseCodeEnum_CLPR_INVALID_SIGNATURE ResponseCodeEnum = 543
 	// *
 	// The verifier contract account does not exist or is not a smart contract.
@@ -1360,10 +1357,7 @@ const (
 	// The specified Connector does not exist.
 	ResponseCodeEnum_CLPR_CONNECTOR_NOT_FOUND ResponseCodeEnum = 555
 	// *
-	// A Connector with the same (channel_id, connector_id) already exists, or
-	// (on registerConnector) the commitment is already registered, either
-	// pending reveal or already used to create a Connector, including one that
-	// has since been deregistered.
+	// This connector ID has already been registered on the specified channel.
 	ResponseCodeEnum_CLPR_CONNECTOR_ALREADY_EXISTS ResponseCodeEnum = 556
 	// *
 	// The caller is not the admin of the specified Connector.

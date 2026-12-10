@@ -372,18 +372,14 @@ func TransactionFromBytes(data []byte) (TransactionInterface, error) { // nolint
 		childTx = _BatchTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*BatchTransaction](baseTx), first)
 	case *services.TransactionBody_HookStore:
 		childTx = _HookStoreTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*HookStoreTransaction](baseTx), first)
-	case *services.TransactionBody_ClprRegisterChannel:
-		childTx = _ClprRegisterChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprRegisterChannelTransaction](baseTx), first)
-	case *services.TransactionBody_ClprCompleteChannel:
-		childTx = _ClprCompleteChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCompleteChannelTransaction](baseTx), first)
-	case *services.TransactionBody_ClprCloseChannel:
-		childTx = _ClprCloseChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCloseChannelTransaction](baseTx), first)
-	case *services.TransactionBody_ClprRegisterConnector:
-		childTx = _ClprRegisterConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprRegisterConnectorTransaction](baseTx), first)
-	case *services.TransactionBody_ClprCompleteConnector:
-		childTx = _ClprCompleteConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCompleteConnectorTransaction](baseTx), first)
-	case *services.TransactionBody_ClprDeregisterConnector:
-		childTx = _ClprDeregisterConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeregisterConnectorTransaction](baseTx), first)
+	case *services.TransactionBody_ClprCreateChannel:
+		childTx = _ClprCreateChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCreateChannelTransaction](baseTx), first)
+	case *services.TransactionBody_ClprDeleteChannel:
+		childTx = _ClprDeleteChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeleteChannelTransaction](baseTx), first)
+	case *services.TransactionBody_ClprCreateConnector:
+		childTx = _ClprCreateConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCreateConnectorTransaction](baseTx), first)
+	case *services.TransactionBody_ClprDeleteConnector:
+		childTx = _ClprDeleteConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeleteConnectorTransaction](baseTx), first)
 	case *services.TransactionBody_ClprSubmitBundle:
 		childTx = _ClprSubmitBundleTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprSubmitBundleTransaction](baseTx), first)
 	case *services.TransactionBody_ClprUpdateLedgerConfiguration:
@@ -2146,6 +2142,10 @@ func castFromBaseToConcreteTransaction[T TransactionInterface](baseTx Transactio
 }
 
 func setTransactionFields(body *services.TransactionBody, baseTx *Transaction[TransactionInterface]) error {
+	if _ClprHasLegacyBody(body) {
+		return fmt.Errorf("TransactionFromBytes does not support removed two-step CLPR transactions: %w", errClprBodyUnsupported)
+	}
+
 	var transactionID TransactionID
 	var nodeAccountID AccountID
 

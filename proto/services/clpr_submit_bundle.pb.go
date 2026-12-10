@@ -9,6 +9,7 @@ package services
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -30,7 +31,8 @@ const (
 // A node-generated transaction may instead rely on its authenticated consensus event, provided
 // both the event creator and payer identify that endpoint node.
 //
-// Authority: any endpoint node registered in the address book.
+// Authority: any endpoint node registered in the address book. Manifest version
+// recovery requires an authorized CLPR admin payer.
 type ClprSubmitBundleTransactionBody struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
@@ -60,8 +62,16 @@ type ClprSubmitBundleTransactionBody struct {
 	//
 	// Deprecated: Marked as deprecated in clpr_submit_bundle.proto.
 	EndpointSignature []byte `protobuf:"bytes,4,opt,name=endpoint_signature,json=endpointSignature,proto3" json:"endpoint_signature,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// *
+	// If present, requests admin recovery from this exact cached peer manifest
+	// version. The verifier MUST return a positive, strictly lower manifest
+	// version without queue metadata or messages. The Channel's cached version
+	// MUST still equal this value when the transaction is handled. Recovery
+	// requires an authenticated source block timestamp later than any already
+	// recorded for a manifest on this channel.
+	ExpectedCachedManifestVersion *wrapperspb.UInt64Value `protobuf:"bytes,5,opt,name=expected_cached_manifest_version,json=expectedCachedManifestVersion,proto3" json:"expected_cached_manifest_version,omitempty"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *ClprSubmitBundleTransactionBody) Reset() {
@@ -124,17 +134,25 @@ func (x *ClprSubmitBundleTransactionBody) GetEndpointSignature() []byte {
 	return nil
 }
 
+func (x *ClprSubmitBundleTransactionBody) GetExpectedCachedManifestVersion() *wrapperspb.UInt64Value {
+	if x != nil {
+		return x.ExpectedCachedManifestVersion
+	}
+	return nil
+}
+
 var File_clpr_submit_bundle_proto protoreflect.FileDescriptor
 
 const file_clpr_submit_bundle_proto_rawDesc = "" +
 	"\n" +
-	"\x18clpr_submit_bundle.proto\x12\x19com.hedera.hapi.node.clpr\"\xc8\x01\n" +
+	"\x18clpr_submit_bundle.proto\x12\x19com.hedera.hapi.node.clpr\x1a\x1egoogle/protobuf/wrappers.proto\"\xaf\x02\n" +
 	"\x1fClprSubmitBundleTransactionBody\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x01 \x01(\fR\tchannelId\x12%\n" +
 	"\x0ebundle_payload\x18\x02 \x01(\fR\rbundlePayload\x12,\n" +
 	"\x10endpoint_node_id\x18\x03 \x01(\x04B\x02\x18\x01R\x0eendpointNodeId\x121\n" +
-	"\x12endpoint_signature\x18\x04 \x01(\fB\x02\x18\x01R\x11endpointSignatureB&\n" +
+	"\x12endpoint_signature\x18\x04 \x01(\fB\x02\x18\x01R\x11endpointSignature\x12e\n" +
+	" expected_cached_manifest_version\x18\x05 \x01(\v2\x1c.google.protobuf.UInt64ValueR\x1dexpectedCachedManifestVersionB&\n" +
 	"\"com.hederahashgraph.api.proto.javaP\x01b\x06proto3"
 
 var (
@@ -152,13 +170,15 @@ func file_clpr_submit_bundle_proto_rawDescGZIP() []byte {
 var file_clpr_submit_bundle_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_clpr_submit_bundle_proto_goTypes = []any{
 	(*ClprSubmitBundleTransactionBody)(nil), // 0: com.hedera.hapi.node.clpr.ClprSubmitBundleTransactionBody
+	(*wrapperspb.UInt64Value)(nil),          // 1: google.protobuf.UInt64Value
 }
 var file_clpr_submit_bundle_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: com.hedera.hapi.node.clpr.ClprSubmitBundleTransactionBody.expected_cached_manifest_version:type_name -> google.protobuf.UInt64Value
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_clpr_submit_bundle_proto_init() }

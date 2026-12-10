@@ -6,44 +6,43 @@ import (
 	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
 )
 
-// ClprDeregisterConnectorTransaction removes a CLPR Connector and returns its locked stake to the
-// named recipient (HIP-1535). The Connector admin key and the stake recipient must both sign. The
-// commitment stays registered, so registering again needs a new salt and Connector ID.
-type ClprDeregisterConnectorTransaction struct {
-	*Transaction[*ClprDeregisterConnectorTransaction]
+// ClprDeleteConnectorTransaction removes a CLPR Connector and returns its locked stake to the
+// named recipient (HIP-1535). The Connector admin key and the stake recipient must both sign.
+type ClprDeleteConnectorTransaction struct {
+	*Transaction[*ClprDeleteConnectorTransaction]
 	fieldErrors    _ClprFieldErrors
 	channelID      []byte
 	connectorID    []byte
 	stakeRecipient *AccountID
 }
 
-// NewClprDeregisterConnectorTransaction creates a ClprDeregisterConnectorTransaction.
-func NewClprDeregisterConnectorTransaction() *ClprDeregisterConnectorTransaction {
-	tx := &ClprDeregisterConnectorTransaction{}
+// NewClprDeleteConnectorTransaction creates a ClprDeleteConnectorTransaction.
+func NewClprDeleteConnectorTransaction() *ClprDeleteConnectorTransaction {
+	tx := &ClprDeleteConnectorTransaction{}
 	tx.Transaction = _NewTransaction(tx)
 
 	return tx
 }
 
-func _ClprDeregisterConnectorTransactionFromProtobuf(tx Transaction[*ClprDeregisterConnectorTransaction], pb *services.TransactionBody) ClprDeregisterConnectorTransaction {
-	body := pb.GetClprDeregisterConnector()
+func _ClprDeleteConnectorTransactionFromProtobuf(tx Transaction[*ClprDeleteConnectorTransaction], pb *services.TransactionBody) ClprDeleteConnectorTransaction {
+	body := pb.GetClprDeleteConnector()
 
-	clprDeregisterConnectorTransaction := ClprDeregisterConnectorTransaction{
+	clprDeleteConnectorTransaction := ClprDeleteConnectorTransaction{
 		channelID:   _ClprBytesFromProtobuf(body.GetChannelId()),
 		connectorID: _ClprBytesFromProtobuf(body.GetConnectorId()),
 	}
 	if body.GetStakeRecipient() != nil {
-		clprDeregisterConnectorTransaction.stakeRecipient = _AccountIDFromProtobuf(body.GetStakeRecipient())
+		clprDeleteConnectorTransaction.stakeRecipient = _AccountIDFromProtobuf(body.GetStakeRecipient())
 	}
 
-	tx.childTransaction = &clprDeregisterConnectorTransaction
-	clprDeregisterConnectorTransaction.Transaction = &tx
-	return clprDeregisterConnectorTransaction
+	tx.childTransaction = &clprDeleteConnectorTransaction
+	clprDeleteConnectorTransaction.Transaction = &tx
+	return clprDeleteConnectorTransaction
 }
 
 // SetChannelID sets the 32-byte Channel ID.
 // A value of another length is not stored; the previous value is kept and freezing fails.
-func (tx *ClprDeregisterConnectorTransaction) SetChannelID(channelID []byte) *ClprDeregisterConnectorTransaction {
+func (tx *ClprDeleteConnectorTransaction) SetChannelID(channelID []byte) *ClprDeleteConnectorTransaction {
 	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("channelID", _ClprCheckLength("channelID", channelID)) {
 		return tx
 	}
@@ -52,13 +51,13 @@ func (tx *ClprDeregisterConnectorTransaction) SetChannelID(channelID []byte) *Cl
 }
 
 // GetChannelID returns a copy of the Channel ID, or nil if it is not set.
-func (tx *ClprDeregisterConnectorTransaction) GetChannelID() []byte {
+func (tx *ClprDeleteConnectorTransaction) GetChannelID() []byte {
 	return _ClprCopyBytes(tx.channelID)
 }
 
 // SetConnectorID sets the 32-byte Connector ID.
 // A value of another length is not stored; the previous value is kept and freezing fails.
-func (tx *ClprDeregisterConnectorTransaction) SetConnectorID(connectorID []byte) *ClprDeregisterConnectorTransaction {
+func (tx *ClprDeleteConnectorTransaction) SetConnectorID(connectorID []byte) *ClprDeleteConnectorTransaction {
 	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("connectorID", _ClprCheckLength("connectorID", connectorID)) {
 		return tx
 	}
@@ -67,12 +66,12 @@ func (tx *ClprDeregisterConnectorTransaction) SetConnectorID(connectorID []byte)
 }
 
 // GetConnectorID returns a copy of the Connector ID, or nil if it is not set.
-func (tx *ClprDeregisterConnectorTransaction) GetConnectorID() []byte {
+func (tx *ClprDeleteConnectorTransaction) GetConnectorID() []byte {
 	return _ClprCopyBytes(tx.connectorID)
 }
 
 // SetStakeRecipient sets the account that receives the locked stake. It must sign the transaction.
-func (tx *ClprDeregisterConnectorTransaction) SetStakeRecipient(accountID AccountID) *ClprDeregisterConnectorTransaction {
+func (tx *ClprDeleteConnectorTransaction) SetStakeRecipient(accountID AccountID) *ClprDeleteConnectorTransaction {
 	if tx._RequireNotFrozen(); tx.IsFrozen() {
 		return tx
 	}
@@ -81,7 +80,7 @@ func (tx *ClprDeregisterConnectorTransaction) SetStakeRecipient(accountID Accoun
 }
 
 // GetStakeRecipient returns the stake recipient, or an empty AccountID if it is not set.
-func (tx *ClprDeregisterConnectorTransaction) GetStakeRecipient() AccountID {
+func (tx *ClprDeleteConnectorTransaction) GetStakeRecipient() AccountID {
 	if tx.stakeRecipient == nil {
 		return AccountID{}
 	}
@@ -91,11 +90,11 @@ func (tx *ClprDeregisterConnectorTransaction) GetStakeRecipient() AccountID {
 
 // ----------- Overridden functions ----------------
 
-func (tx ClprDeregisterConnectorTransaction) getName() string {
-	return "ClprDeregisterConnectorTransaction"
+func (tx ClprDeleteConnectorTransaction) getName() string {
+	return "ClprDeleteConnectorTransaction"
 }
 
-func (tx ClprDeregisterConnectorTransaction) validateNetworkOnIDs(client *Client) error {
+func (tx ClprDeleteConnectorTransaction) validateNetworkOnIDs(client *Client) error {
 	if client == nil || !client.autoValidateChecksums {
 		return nil
 	}
@@ -109,7 +108,7 @@ func (tx ClprDeregisterConnectorTransaction) validateNetworkOnIDs(client *Client
 	return nil
 }
 
-func (tx ClprDeregisterConnectorTransaction) validateTransactionFields() error {
+func (tx ClprDeleteConnectorTransaction) validateTransactionFields() error {
 	if err := _ClprRequireID(tx.getName(), "channelID", tx.channelID, tx.fieldErrors); err != nil {
 		return err
 	}
@@ -120,25 +119,25 @@ func (tx ClprDeregisterConnectorTransaction) validateTransactionFields() error {
 	return _ClprRequireSet(tx.getName(), "stakeRecipient", tx.stakeRecipient != nil, tx.fieldErrors)
 }
 
-func (tx ClprDeregisterConnectorTransaction) validateFrozenExecute() error {
+func (tx ClprDeleteConnectorTransaction) validateFrozenExecute() error {
 	return tx.validateTransactionFields()
 }
 
-func (tx ClprDeregisterConnectorTransaction) build() *services.TransactionBody {
+func (tx ClprDeleteConnectorTransaction) build() *services.TransactionBody {
 	body := tx.buildTransactionBody()
-	body.Data = &services.TransactionBody_ClprDeregisterConnector{
-		ClprDeregisterConnector: tx.buildProtoBody(),
+	body.Data = &services.TransactionBody_ClprDeleteConnector{
+		ClprDeleteConnector: tx.buildProtoBody(),
 	}
 
 	return body
 }
 
-func (tx ClprDeregisterConnectorTransaction) buildScheduled() (*services.SchedulableTransactionBody, error) {
+func (tx ClprDeleteConnectorTransaction) buildScheduled() (*services.SchedulableTransactionBody, error) {
 	return nil, _ClprCannotSchedule(tx.getName())
 }
 
-func (tx ClprDeregisterConnectorTransaction) buildProtoBody() *services.ClprDeregisterConnectorTransactionBody {
-	body := &services.ClprDeregisterConnectorTransactionBody{
+func (tx ClprDeleteConnectorTransaction) buildProtoBody() *services.ClprDeleteConnectorTransactionBody {
+	body := &services.ClprDeleteConnectorTransactionBody{
 		ChannelId:   _ClprCopyBytes(tx.channelID),
 		ConnectorId: _ClprCopyBytes(tx.connectorID),
 	}
@@ -149,12 +148,12 @@ func (tx ClprDeregisterConnectorTransaction) buildProtoBody() *services.ClprDere
 	return body
 }
 
-func (tx ClprDeregisterConnectorTransaction) getMethod(channel *_Channel) _Method {
+func (tx ClprDeleteConnectorTransaction) getMethod(channel *_Channel) _Method {
 	return _Method{
-		transaction: channel._GetClpr().DeregisterConnector,
+		transaction: channel._GetClpr().DeleteConnector,
 	}
 }
 
-func (tx ClprDeregisterConnectorTransaction) getBaseTransaction() *Transaction[TransactionInterface] {
+func (tx ClprDeleteConnectorTransaction) getBaseTransaction() *Transaction[TransactionInterface] {
 	return castFromConcreteToBaseTransaction(tx.Transaction, &tx)
 }

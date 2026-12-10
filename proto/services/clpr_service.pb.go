@@ -35,16 +35,14 @@ var File_clpr_service_proto protoreflect.FileDescriptor
 
 const file_clpr_service_proto_rawDesc = "" +
 	"\n" +
-	"\x12clpr_service.proto\x12\x05proto\x1a\vquery.proto\x1a\x0eresponse.proto\x1a\x1atransaction_response.proto\x1a\x11transaction.proto2\xe5\x05\n" +
-	"\vClprService\x12A\n" +
-	"\x0fregisterChannel\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12A\n" +
-	"\x0fcompleteChannel\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12>\n" +
-	"\fcloseChannel\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12C\n" +
+	"\x12clpr_service.proto\x12\x05proto\x1a\vquery.proto\x1a\x0eresponse.proto\x1a\x1atransaction_response.proto\x1a\x11transaction.proto2\xd6\x04\n" +
+	"\vClprService\x12?\n" +
+	"\rcreateChannel\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12?\n" +
+	"\rdeleteChannel\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12C\n" +
 	"\x11evictPeerEndpoint\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12>\n" +
-	"\fsubmitBundle\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12C\n" +
-	"\x11registerConnector\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12E\n" +
-	"\x13deregisterConnector\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12C\n" +
-	"\x11completeConnector\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12K\n" +
+	"\fsubmitBundle\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12A\n" +
+	"\x0fcreateConnector\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12A\n" +
+	"\x0fdeleteConnector\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x12K\n" +
 	"\x19updateLedgerConfiguration\x12\x12.proto.Transaction\x1a\x1a.proto.TransactionResponse\x127\n" +
 	"\x16getLedgerConfiguration\x12\f.proto.Query\x1a\x0f.proto.Response\x124\n" +
 	"\x13getEndpointManifest\x12\f.proto.Query\x1a\x0f.proto.ResponseB(\n" +
@@ -57,33 +55,29 @@ var file_clpr_service_proto_goTypes = []any{
 	(*Response)(nil),            // 3: proto.Response
 }
 var file_clpr_service_proto_depIdxs = []int32{
-	0,  // 0: proto.ClprService.registerChannel:input_type -> proto.Transaction
-	0,  // 1: proto.ClprService.completeChannel:input_type -> proto.Transaction
-	0,  // 2: proto.ClprService.closeChannel:input_type -> proto.Transaction
-	0,  // 3: proto.ClprService.evictPeerEndpoint:input_type -> proto.Transaction
-	0,  // 4: proto.ClprService.submitBundle:input_type -> proto.Transaction
-	0,  // 5: proto.ClprService.registerConnector:input_type -> proto.Transaction
-	0,  // 6: proto.ClprService.deregisterConnector:input_type -> proto.Transaction
-	0,  // 7: proto.ClprService.completeConnector:input_type -> proto.Transaction
-	0,  // 8: proto.ClprService.updateLedgerConfiguration:input_type -> proto.Transaction
-	1,  // 9: proto.ClprService.getLedgerConfiguration:input_type -> proto.Query
-	1,  // 10: proto.ClprService.getEndpointManifest:input_type -> proto.Query
-	2,  // 11: proto.ClprService.registerChannel:output_type -> proto.TransactionResponse
-	2,  // 12: proto.ClprService.completeChannel:output_type -> proto.TransactionResponse
-	2,  // 13: proto.ClprService.closeChannel:output_type -> proto.TransactionResponse
-	2,  // 14: proto.ClprService.evictPeerEndpoint:output_type -> proto.TransactionResponse
-	2,  // 15: proto.ClprService.submitBundle:output_type -> proto.TransactionResponse
-	2,  // 16: proto.ClprService.registerConnector:output_type -> proto.TransactionResponse
-	2,  // 17: proto.ClprService.deregisterConnector:output_type -> proto.TransactionResponse
-	2,  // 18: proto.ClprService.completeConnector:output_type -> proto.TransactionResponse
-	2,  // 19: proto.ClprService.updateLedgerConfiguration:output_type -> proto.TransactionResponse
-	3,  // 20: proto.ClprService.getLedgerConfiguration:output_type -> proto.Response
-	3,  // 21: proto.ClprService.getEndpointManifest:output_type -> proto.Response
-	11, // [11:22] is the sub-list for method output_type
-	0,  // [0:11] is the sub-list for method input_type
-	0,  // [0:0] is the sub-list for extension type_name
-	0,  // [0:0] is the sub-list for extension extendee
-	0,  // [0:0] is the sub-list for field type_name
+	0, // 0: proto.ClprService.createChannel:input_type -> proto.Transaction
+	0, // 1: proto.ClprService.deleteChannel:input_type -> proto.Transaction
+	0, // 2: proto.ClprService.evictPeerEndpoint:input_type -> proto.Transaction
+	0, // 3: proto.ClprService.submitBundle:input_type -> proto.Transaction
+	0, // 4: proto.ClprService.createConnector:input_type -> proto.Transaction
+	0, // 5: proto.ClprService.deleteConnector:input_type -> proto.Transaction
+	0, // 6: proto.ClprService.updateLedgerConfiguration:input_type -> proto.Transaction
+	1, // 7: proto.ClprService.getLedgerConfiguration:input_type -> proto.Query
+	1, // 8: proto.ClprService.getEndpointManifest:input_type -> proto.Query
+	2, // 9: proto.ClprService.createChannel:output_type -> proto.TransactionResponse
+	2, // 10: proto.ClprService.deleteChannel:output_type -> proto.TransactionResponse
+	2, // 11: proto.ClprService.evictPeerEndpoint:output_type -> proto.TransactionResponse
+	2, // 12: proto.ClprService.submitBundle:output_type -> proto.TransactionResponse
+	2, // 13: proto.ClprService.createConnector:output_type -> proto.TransactionResponse
+	2, // 14: proto.ClprService.deleteConnector:output_type -> proto.TransactionResponse
+	2, // 15: proto.ClprService.updateLedgerConfiguration:output_type -> proto.TransactionResponse
+	3, // 16: proto.ClprService.getLedgerConfiguration:output_type -> proto.Response
+	3, // 17: proto.ClprService.getEndpointManifest:output_type -> proto.Response
+	9, // [9:18] is the sub-list for method output_type
+	0, // [0:9] is the sub-list for method input_type
+	0, // [0:0] is the sub-list for extension type_name
+	0, // [0:0] is the sub-list for extension extendee
+	0, // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_clpr_service_proto_init() }

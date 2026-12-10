@@ -5,15 +5,17 @@ package hiero
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
+	"google.golang.org/protobuf/encoding/protowire"
 )
 
 // HIP-1535: shared helpers for the CLPR transactions.
 
 var errClprFieldNotSet = errors.New("must be explicitly set")
-var errClprOwnershipProofIncomplete = errors.New("a complete ownership proof must be set before freezing or executing")
-var errClprConnectorIDMismatch = errors.New("connectorID does not match channelID, ownership public key and salt")
+var errClprConnectorIDMismatch = errors.New("connectorID does not match the identity key and salt")
+var errClprIdentityKeyInvalid = errors.New("identityKey must be an Ed25519 or secp256k1 public key")
 var errClprLockedStakeNegative = errors.New("lockedStake must not be negative")
 var errClprConfigProofEmpty = errors.New("configProofBytes must not be empty")
 var errClprBodyUnsupported = errors.New("the SDK does not build this CLPR transaction")
@@ -24,7 +26,7 @@ func _ClprCannotSchedule(name string) error {
 }
 
 // _ClprFieldErrors keeps the error of a rejected setter value until the field is set validly. The
-// rejected value is not stored, so the previous value and any ownership proof survive.
+// rejected value is not stored, so the previous value survives.
 type _ClprFieldErrors map[string]error
 
 // _Record stores or clears the field's error and reports whether the value may be stored.
@@ -46,12 +48,8 @@ func _ClprRequireID(name string, field string, value []byte, errs _ClprFieldErro
 		return fmt.Errorf("%s: %w", name, err)
 	}
 
-	return _ClprRequireIDBefore(name, field, value, "freezing or executing")
-}
-
-func _ClprRequireIDBefore(name string, field string, value []byte, action string) error {
 	if value == nil {
-		return fmt.Errorf("%s: '%s' %w before %s", name, field, errClprFieldNotSet, action)
+		return fmt.Errorf("%s: '%s' %w before freezing or executing", name, field, errClprFieldNotSet)
 	}
 	if err := _ClprCheckLength(field, value); err != nil {
 		return fmt.Errorf("%s: %w", name, err)
@@ -161,85 +159,26 @@ func _ClprKeyIsEmpty(key Key) bool {
 	return key == nil || key._ToProtoKey().GetKey() == nil
 }
 
-// _ClprOwnershipProof is a signed ownership reveal. A decoded proof may be incomplete; the private
-// key is never retained.
-type _ClprOwnershipProof struct {
-	scheme    ClprSignatureScheme
-	publicKey []byte
-	signature []byte
+// _ClprHasLegacyBody recognizes the removed register/complete wire bodies. CreateConnector
+// reuses the register connector tag, but its body has no field 1 (the old commitment).
+func _ClprHasLegacyBody(body *services.TransactionBody) bool {
+	if clprHasUnknownField(body.ProtoReflect().GetUnknown(), 83, 84, 90) {
+		return true
+	}
+	connector := body.GetClprCreateConnector()
+	return connector != nil && clprHasUnknownField(connector.ProtoReflect().GetUnknown(), 1)
 }
 
-func _ClprSignOwnership(privateKey PrivateKey, preimage []byte) (*_ClprOwnershipProof, error) {
-	scheme, publicKey, err := _ClprEncodePublicKey(privateKey.PublicKey())
-	if err != nil {
-		return nil, errClprPrivateKeyRequired
+func clprHasUnknownField(raw []byte, fields ...protowire.Number) bool {
+	for len(raw) != 0 {
+		number, _, length := protowire.ConsumeField(raw)
+		if length < 0 {
+			return false
+		}
+		if slices.Contains(fields, number) {
+			return true
+		}
+		raw = raw[length:]
 	}
-
-	// ECDSA signing hashes with keccak256 internally; Ed25519 signs the keccak256 digest.
-	message := preimage
-	if scheme == ClprSignatureSchemeEd25519 {
-		message = _ClprKeccak(preimage)
-	}
-
-	return &_ClprOwnershipProof{
-		scheme:    scheme,
-		publicKey: _ClprCopyBytes(publicKey),
-		signature: privateKey.Sign(message),
-	}, nil
-}
-
-// _ClprOwnershipProofFromProtobuf restores a proof from wire fields. An empty key and signature
-// mean no proof, even though the scheme then decodes as ECDSA (0).
-func _ClprOwnershipProofFromProtobuf(publicKey []byte, signature []byte, scheme services.ClprSignatureScheme) *_ClprOwnershipProof {
-	if len(publicKey) == 0 && len(signature) == 0 {
-		return nil
-	}
-
-	return &_ClprOwnershipProof{
-		scheme:    ClprSignatureScheme(scheme),
-		publicKey: _ClprCopyBytes(publicKey),
-		signature: _ClprCopyBytes(signature),
-	}
-}
-
-func (proof *_ClprOwnershipProof) _IsComplete() bool {
-	return proof != nil && len(proof.publicKey) > 0 && len(proof.signature) > 0
-}
-
-func (proof *_ClprOwnershipProof) _GetPublicKey() []byte {
-	if proof == nil {
-		return nil
-	}
-
-	return _ClprCopyBytes(proof.publicKey)
-}
-
-func (proof *_ClprOwnershipProof) _GetSignature() []byte {
-	if proof == nil {
-		return nil
-	}
-
-	return _ClprCopyBytes(proof.signature)
-}
-
-func (proof *_ClprOwnershipProof) _GetScheme() (ClprSignatureScheme, bool) {
-	if proof == nil {
-		return 0, false
-	}
-
-	return proof.scheme, true
-}
-
-func (proof *_ClprOwnershipProof) _Require(name string) error {
-	if !proof._IsComplete() {
-		return fmt.Errorf("%s: %w", name, errClprOwnershipProofIncomplete)
-	}
-
-	return nil
-}
-
-// _ClprBytesChanged reports whether setting next over previous invalidates a proof bound to it.
-// An unset previous value always counts as a change.
-func _ClprBytesChanged(previous []byte, next []byte) bool {
-	return previous == nil || string(previous) != string(next)
+	return false
 }

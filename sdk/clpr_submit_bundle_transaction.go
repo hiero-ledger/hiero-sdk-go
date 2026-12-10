@@ -4,15 +4,16 @@ package hiero
 
 import (
 	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
-// ClprSubmitBundleTransaction submits an opaque CLPR message bundle for a Channel (HIP-1535). Only
-// endpoint nodes in the address book may submit it.
+// ClprSubmitBundleTransaction submits an opaque CLPR message bundle for a Channel (HIP-1535). Manifest recovery requires CLPR admin authorization.
 type ClprSubmitBundleTransaction struct {
 	*Transaction[*ClprSubmitBundleTransaction]
-	fieldErrors   _ClprFieldErrors
-	channelID     []byte
-	bundlePayload []byte
+	fieldErrors                   _ClprFieldErrors
+	channelID                     []byte
+	bundlePayload                 []byte
+	expectedCachedManifestVersion *uint64
 }
 
 // NewClprSubmitBundleTransaction creates a ClprSubmitBundleTransaction.
@@ -29,6 +30,11 @@ func _ClprSubmitBundleTransactionFromProtobuf(tx Transaction[*ClprSubmitBundleTr
 	clprSubmitBundleTransaction := ClprSubmitBundleTransaction{
 		channelID:     _ClprBytesFromProtobuf(body.GetChannelId()),
 		bundlePayload: _ClprCopyBytes(body.GetBundlePayload()),
+	}
+
+	if version := body.GetExpectedCachedManifestVersion(); version != nil {
+		value := version.GetValue()
+		clprSubmitBundleTransaction.expectedCachedManifestVersion = &value
 	}
 
 	tx.childTransaction = &clprSubmitBundleTransaction
@@ -65,6 +71,23 @@ func (tx *ClprSubmitBundleTransaction) GetBundlePayload() []byte {
 	return _ClprCopyBytes(tx.bundlePayload)
 }
 
+// SetExpectedCachedManifestVersion requests admin recovery from this exact cached peer manifest version.
+func (tx *ClprSubmitBundleTransaction) SetExpectedCachedManifestVersion(version uint64) *ClprSubmitBundleTransaction {
+	if tx._RequireNotFrozen(); tx.IsFrozen() {
+		return tx
+	}
+	tx.expectedCachedManifestVersion = &version
+	return tx
+}
+
+// GetExpectedCachedManifestVersion returns the version and whether recovery was requested.
+func (tx *ClprSubmitBundleTransaction) GetExpectedCachedManifestVersion() (uint64, bool) {
+	if tx.expectedCachedManifestVersion == nil {
+		return 0, false
+	}
+	return *tx.expectedCachedManifestVersion, true
+}
+
 // ----------- Overridden functions ----------------
 
 func (tx ClprSubmitBundleTransaction) getName() string {
@@ -97,10 +120,14 @@ func (tx ClprSubmitBundleTransaction) buildScheduled() (*services.SchedulableTra
 }
 
 func (tx ClprSubmitBundleTransaction) buildProtoBody() *services.ClprSubmitBundleTransactionBody {
-	return &services.ClprSubmitBundleTransactionBody{
+	body := &services.ClprSubmitBundleTransactionBody{
 		ChannelId:     _ClprCopyBytes(tx.channelID),
 		BundlePayload: _ClprCopyBytes(tx.bundlePayload),
 	}
+	if version, present := tx.GetExpectedCachedManifestVersion(); present {
+		body.ExpectedCachedManifestVersion = wrapperspb.UInt64(version)
+	}
+	return body
 }
 
 func (tx ClprSubmitBundleTransaction) getMethod(channel *_Channel) _Method {
