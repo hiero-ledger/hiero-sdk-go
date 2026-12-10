@@ -380,6 +380,10 @@ func TransactionFromBytes(data []byte) (TransactionInterface, error) { // nolint
 		childTx = _ClprCreateConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCreateConnectorTransaction](baseTx), first)
 	case *services.TransactionBody_ClprDeleteConnector:
 		childTx = _ClprDeleteConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeleteConnectorTransaction](baseTx), first)
+	case *services.TransactionBody_ClprSubmitBundle:
+		childTx = _ClprSubmitBundleTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprSubmitBundleTransaction](baseTx), first)
+	case *services.TransactionBody_ClprUpdateLedgerConfiguration:
+		childTx = _ClprUpdateLedgerConfigurationTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprUpdateLedgerConfigurationTransaction](baseTx), first)
 	case *services.TransactionBody_ClprEndpointPublication:
 		return nil, fmt.Errorf("TransactionFromBytes does not support clpr_endpoint_publication: %w", errClprBodyUnsupported)
 	case *services.TransactionBody_ClprMaintenance:
