@@ -30,6 +30,8 @@ func TestUnitStatusClprStrings(t *testing.T) {
 	assert.Equal(t, "CONFIG_FILE_PART_UPLOADED", CONFIG_FILE_PART_UPLOADED.String())
 	assert.Equal(t, "CLPR_NOT_ENABLED", CLPR_NOT_ENABLED.String())
 	assert.Equal(t, "CLPR_NO_PROGRESS", CLPR_NO_PROGRESS.String())
+	assert.Equal(t, Status(services.ResponseCodeEnum_CLPR_CHANNEL_NOT_FOUND), CLPR_CHANNEL_NOT_FOUND)
+	assert.Equal(t, Status(services.ResponseCodeEnum_CLPR_CONNECTOR_NOT_FOUND), CLPR_CONNECTOR_NOT_FOUND)
 	assert.Equal(t, "CLPR_PEER_ENDPOINT_NOT_FOUND", CLPR_PEER_ENDPOINT_NOT_FOUND.String())
 	assert.Equal(t, Status(services.ResponseCodeEnum_CLPR_EMPTY_BUNDLE), CLPR_EMPTY_BUNDLE)
 }

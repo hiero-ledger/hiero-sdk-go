@@ -54,8 +54,8 @@ type ClprLedgerConfiguration struct {
 	// Opaque starting trust anchor for the Channel. For Hiero TSS this is the
 	// ledger_id of the ledger that produced this configuration (its own ledger_id
 	// when this is the local-ledger config singleton, the peer's ledger_id when
-	// received via state proof at completeChannel). Stored as
-	// Channel.trust_anchor at completeChannel.
+	// received via state proof at createChannel). Stored as
+	// Channel.trust_anchor at createChannel.
 	//
 	// Populated by the source ledger as part of ClprUpdateLedgerConfiguration once
 	// its genesis-rooted ledger_id is available.
@@ -155,7 +155,12 @@ type ClprThrottles struct {
 	// Hard cap: maximum messages in a single bundle.
 	MaxMessagesPerBundle uint32 `protobuf:"varint,1,opt,name=max_messages_per_bundle,json=maxMessagesPerBundle,proto3" json:"max_messages_per_bundle,omitempty"`
 	// *
-	// Maximum payload size in bytes for a single message.
+	// Maximum serialized size in bytes of a Data ClprMessagePayload, including
+	// connector_id, target_application, sender, message_data, and protobuf framing.
+	// The same limit applies to the serialized Response ClprMessagePayload a ledger
+	// enqueues for a Data message; a Response that would exceed it SHALL be replaced
+	// with an APPLICATION_ERROR Response without data. Control payloads are exempt
+	// from this limit.
 	MaxMessagePayloadBytes uint32 `protobuf:"varint,2,opt,name=max_message_payload_bytes,json=maxMessagePayloadBytes,proto3" json:"max_message_payload_bytes,omitempty"`
 	// *
 	// Maximum gas allocated to processing a single message.
@@ -172,7 +177,10 @@ type ClprThrottles struct {
 	MaxLocalEndpoints uint32 `protobuf:"varint,6,opt,name=max_local_endpoints,json=maxLocalEndpoints,proto3" json:"max_local_endpoints,omitempty"`
 	// *
 	// Maximum number of peer endpoints this ledger will cache per Channel
-	// from the remote ClprEndpointManifest. Zero means no limit.
+	// from the remote ClprEndpointManifest. Zero means no endpoint-count limit.
+	// Independent storage-byte limits still apply: Hiero retains a declared-order
+	// endpoint prefix whose complete serialized manifest is at most 16,384 bytes,
+	// including certificates, account identifiers, addresses, and protobuf framing.
 	MaxPeerEndpoints uint32 `protobuf:"varint,7,opt,name=max_peer_endpoints,json=maxPeerEndpoints,proto3" json:"max_peer_endpoints,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
@@ -334,7 +342,10 @@ func (x *ClprEndpoint) GetAccountId() []byte {
 type ClprServiceEndpoint struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
-	// IPv4 or IPv6 numeric address (no DNS hostnames).
+	// The canonical CLPR protocol requires a numeric IPv4 or IPv6 address.
+	// Hiero test networks such as Solo may opt into a Hiero-local extension that carries a DNS hostname.
+	// The publisher enables `clpr.publishDnsEndpoints` in file 0.0.121. Each dialing node must enable
+	// `clpr.allowDnsPeerEndpoints`. Peers implementing only the canonical protocol require numeric addresses.
 	IpAddress string `protobuf:"bytes,1,opt,name=ip_address,json=ipAddress,proto3" json:"ip_address,omitempty"`
 	// *
 	// Port number.

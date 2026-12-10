@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        v5.29.3
-// source: clpr_close_channel.proto
+// source: clpr_delete_channel.proto
 
 package services
 
@@ -31,10 +31,8 @@ const (
 // through CLOSING -> DRAINED -> CLOSED.
 //
 // When no Channel exists for channel_id and ownership_commitment is
-// set, the matching entry in PENDING_COMMITMENTS is deleted (admin sweep
-// of an abandoned commitment from a registerChannel that was never
-// completed).
-type ClprCloseChannelTransactionBody struct {
+// set, the admin can remove a matching legacy pending commitment.
+type ClprDeleteChannelTransactionBody struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
 	// 32-byte Channel ID to close.
@@ -48,21 +46,21 @@ type ClprCloseChannelTransactionBody struct {
 	sizeCache           protoimpl.SizeCache
 }
 
-func (x *ClprCloseChannelTransactionBody) Reset() {
-	*x = ClprCloseChannelTransactionBody{}
-	mi := &file_clpr_close_channel_proto_msgTypes[0]
+func (x *ClprDeleteChannelTransactionBody) Reset() {
+	*x = ClprDeleteChannelTransactionBody{}
+	mi := &file_clpr_delete_channel_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ClprCloseChannelTransactionBody) String() string {
+func (x *ClprDeleteChannelTransactionBody) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ClprCloseChannelTransactionBody) ProtoMessage() {}
+func (*ClprDeleteChannelTransactionBody) ProtoMessage() {}
 
-func (x *ClprCloseChannelTransactionBody) ProtoReflect() protoreflect.Message {
-	mi := &file_clpr_close_channel_proto_msgTypes[0]
+func (x *ClprDeleteChannelTransactionBody) ProtoReflect() protoreflect.Message {
+	mi := &file_clpr_delete_channel_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -73,53 +71,53 @@ func (x *ClprCloseChannelTransactionBody) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ClprCloseChannelTransactionBody.ProtoReflect.Descriptor instead.
-func (*ClprCloseChannelTransactionBody) Descriptor() ([]byte, []int) {
-	return file_clpr_close_channel_proto_rawDescGZIP(), []int{0}
+// Deprecated: Use ClprDeleteChannelTransactionBody.ProtoReflect.Descriptor instead.
+func (*ClprDeleteChannelTransactionBody) Descriptor() ([]byte, []int) {
+	return file_clpr_delete_channel_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ClprCloseChannelTransactionBody) GetChannelId() []byte {
+func (x *ClprDeleteChannelTransactionBody) GetChannelId() []byte {
 	if x != nil {
 		return x.ChannelId
 	}
 	return nil
 }
 
-func (x *ClprCloseChannelTransactionBody) GetOwnershipCommitment() []byte {
+func (x *ClprDeleteChannelTransactionBody) GetOwnershipCommitment() []byte {
 	if x != nil {
 		return x.OwnershipCommitment
 	}
 	return nil
 }
 
-var File_clpr_close_channel_proto protoreflect.FileDescriptor
+var File_clpr_delete_channel_proto protoreflect.FileDescriptor
 
-const file_clpr_close_channel_proto_rawDesc = "" +
+const file_clpr_delete_channel_proto_rawDesc = "" +
 	"\n" +
-	"\x18clpr_close_channel.proto\x12\x19com.hedera.hapi.node.clpr\"s\n" +
-	"\x1fClprCloseChannelTransactionBody\x12\x1d\n" +
+	"\x19clpr_delete_channel.proto\x12\x19com.hedera.hapi.node.clpr\"t\n" +
+	" ClprDeleteChannelTransactionBody\x12\x1d\n" +
 	"\n" +
 	"channel_id\x18\x01 \x01(\fR\tchannelId\x121\n" +
 	"\x14ownership_commitment\x18\x02 \x01(\fR\x13ownershipCommitmentB&\n" +
 	"\"com.hederahashgraph.api.proto.javaP\x01b\x06proto3"
 
 var (
-	file_clpr_close_channel_proto_rawDescOnce sync.Once
-	file_clpr_close_channel_proto_rawDescData []byte
+	file_clpr_delete_channel_proto_rawDescOnce sync.Once
+	file_clpr_delete_channel_proto_rawDescData []byte
 )
 
-func file_clpr_close_channel_proto_rawDescGZIP() []byte {
-	file_clpr_close_channel_proto_rawDescOnce.Do(func() {
-		file_clpr_close_channel_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_clpr_close_channel_proto_rawDesc), len(file_clpr_close_channel_proto_rawDesc)))
+func file_clpr_delete_channel_proto_rawDescGZIP() []byte {
+	file_clpr_delete_channel_proto_rawDescOnce.Do(func() {
+		file_clpr_delete_channel_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_clpr_delete_channel_proto_rawDesc), len(file_clpr_delete_channel_proto_rawDesc)))
 	})
-	return file_clpr_close_channel_proto_rawDescData
+	return file_clpr_delete_channel_proto_rawDescData
 }
 
-var file_clpr_close_channel_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
-var file_clpr_close_channel_proto_goTypes = []any{
-	(*ClprCloseChannelTransactionBody)(nil), // 0: com.hedera.hapi.node.clpr.ClprCloseChannelTransactionBody
+var file_clpr_delete_channel_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_clpr_delete_channel_proto_goTypes = []any{
+	(*ClprDeleteChannelTransactionBody)(nil), // 0: com.hedera.hapi.node.clpr.ClprDeleteChannelTransactionBody
 }
-var file_clpr_close_channel_proto_depIdxs = []int32{
+var file_clpr_delete_channel_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
 	0, // [0:0] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
@@ -127,26 +125,26 @@ var file_clpr_close_channel_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_clpr_close_channel_proto_init() }
-func file_clpr_close_channel_proto_init() {
-	if File_clpr_close_channel_proto != nil {
+func init() { file_clpr_delete_channel_proto_init() }
+func file_clpr_delete_channel_proto_init() {
+	if File_clpr_delete_channel_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clpr_close_channel_proto_rawDesc), len(file_clpr_close_channel_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clpr_delete_channel_proto_rawDesc), len(file_clpr_delete_channel_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_clpr_close_channel_proto_goTypes,
-		DependencyIndexes: file_clpr_close_channel_proto_depIdxs,
-		MessageInfos:      file_clpr_close_channel_proto_msgTypes,
+		GoTypes:           file_clpr_delete_channel_proto_goTypes,
+		DependencyIndexes: file_clpr_delete_channel_proto_depIdxs,
+		MessageInfos:      file_clpr_delete_channel_proto_msgTypes,
 	}.Build()
-	File_clpr_close_channel_proto = out.File
-	file_clpr_close_channel_proto_goTypes = nil
-	file_clpr_close_channel_proto_depIdxs = nil
+	File_clpr_delete_channel_proto = out.File
+	file_clpr_delete_channel_proto_goTypes = nil
+	file_clpr_delete_channel_proto_depIdxs = nil
 }

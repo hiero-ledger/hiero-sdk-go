@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func clprReadyDeregisterConnector(t *testing.T) *ClprDeregisterConnectorTransaction {
+func clprReadyDeleteConnector(t *testing.T) *ClprDeleteConnectorTransaction {
 	t.Helper()
-	tx := NewClprDeregisterConnectorTransaction().
+	tx := NewClprDeleteConnectorTransaction().
 		SetChannelID(clprHex(t, clprVectorChannelID)).
 		SetConnectorID(clprHex(t, clprOwnershipVectors[0].connectorID)).
 		SetStakeRecipient(AccountID{Shard: 2, Realm: 3, Account: 9007199254740993})
@@ -23,10 +23,10 @@ func clprReadyDeregisterConnector(t *testing.T) *ClprDeregisterConnectorTransact
 	return tx
 }
 
-func TestUnitClprDeregisterConnectorTransactionRoundTrip(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	tx := clprReadyDeregisterConnector(t)
+	tx := clprReadyDeleteConnector(t)
 	body := tx.buildProtoBody()
 	assert.Equal(t, int64(9007199254740993), body.GetStakeRecipient().GetAccountNum())
 
@@ -34,7 +34,7 @@ func TestUnitClprDeregisterConnectorTransactionRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	decoded, err := TransactionFromBytes(txBytes)
 	require.NoError(t, err)
-	result := decoded.(ClprDeregisterConnectorTransaction)
+	result := decoded.(ClprDeleteConnectorTransaction)
 
 	assert.False(t, result.IsFrozen())
 	assert.Equal(t, clprHex(t, clprVectorChannelID), result.GetChannelID())
@@ -46,11 +46,11 @@ func TestUnitClprDeregisterConnectorTransactionRoundTrip(t *testing.T) {
 	assert.Equal(t, txBytes, roundTrip)
 }
 
-func TestUnitClprDeregisterConnectorTransactionAdminAndRecipientSignatures(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionAdminAndRecipientSignatures(t *testing.T) {
 	t.Parallel()
 
 	admin, recipient := clprOwnershipVectors[0].key(t), clprOwnershipVectors[1].key(t)
-	tx := clprReadyDeregisterConnector(t)
+	tx := clprReadyDeleteConnector(t)
 	_, err := tx.Freeze()
 	require.NoError(t, err)
 	tx.Sign(admin).Sign(recipient)
@@ -59,7 +59,7 @@ func TestUnitClprDeregisterConnectorTransactionAdminAndRecipientSignatures(t *te
 	require.NoError(t, err)
 	decoded, err := TransactionFromBytes(txBytes)
 	require.NoError(t, err)
-	result := decoded.(ClprDeregisterConnectorTransaction)
+	result := decoded.(ClprDeleteConnectorTransaction)
 
 	assert.True(t, result.IsFrozen())
 	assert.True(t, admin.PublicKey().VerifyTransaction(result))
@@ -69,13 +69,13 @@ func TestUnitClprDeregisterConnectorTransactionAdminAndRecipientSignatures(t *te
 	assert.Equal(t, txBytes, roundTrip)
 }
 
-func TestUnitClprDeregisterConnectorTransactionEvmAliasRecipient(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionEvmAliasRecipient(t *testing.T) {
 	t.Parallel()
 
 	const evmAddress = "0011223344556677889900112233445577889900"
 	recipient, err := AccountIDFromEvmAddress(2, 3, evmAddress)
 	require.NoError(t, err)
-	tx := clprReadyDeregisterConnector(t).SetStakeRecipient(recipient)
+	tx := clprReadyDeleteConnector(t).SetStakeRecipient(recipient)
 
 	for i := range *recipient.AliasEvmAddress {
 		(*recipient.AliasEvmAddress)[i] = 0xff
@@ -89,12 +89,12 @@ func TestUnitClprDeregisterConnectorTransactionEvmAliasRecipient(t *testing.T) {
 	assert.Equal(t, evmAddress, hex.EncodeToString(tx.buildProtoBody().GetStakeRecipient().GetAlias()))
 }
 
-func TestUnitClprDeregisterConnectorTransactionCopiesInputs(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionCopiesInputs(t *testing.T) {
 	t.Parallel()
 
 	channelID := clprBytes(32, 1)
 	connectorID := clprBytes(32, 2)
-	tx := NewClprDeregisterConnectorTransaction().SetChannelID(channelID).SetConnectorID(connectorID)
+	tx := NewClprDeleteConnectorTransaction().SetChannelID(channelID).SetConnectorID(connectorID)
 
 	for _, bytes := range [][]byte{channelID, connectorID, tx.GetChannelID(), tx.GetConnectorID()} {
 		for i := range bytes {
@@ -106,13 +106,13 @@ func TestUnitClprDeregisterConnectorTransactionCopiesInputs(t *testing.T) {
 	assert.Equal(t, clprBytes(32, 2), tx.GetConnectorID())
 }
 
-func TestUnitClprDeregisterConnectorTransactionRequiredFields(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionRequiredFields(t *testing.T) {
 	t.Parallel()
 
 	client, err := _NewMockClient()
 	require.NoError(t, err)
 
-	tx := NewClprDeregisterConnectorTransaction()
+	tx := NewClprDeleteConnectorTransaction()
 	clprOffline(t, tx.Transaction)
 
 	steps := []struct {
@@ -126,7 +126,7 @@ func TestUnitClprDeregisterConnectorTransactionRequiredFields(t *testing.T) {
 	for _, step := range steps {
 		_, err := tx.FreezeWith(client)
 		assert.ErrorIs(t, err, errClprFieldNotSet)
-		assert.ErrorContains(t, err, "ClprDeregisterConnectorTransaction: "+step.field)
+		assert.ErrorContains(t, err, "ClprDeleteConnectorTransaction: "+step.field)
 		assert.Equal(t, AccountID{}, tx.GetStakeRecipient())
 		step.set()
 	}
@@ -136,21 +136,21 @@ func TestUnitClprDeregisterConnectorTransactionRequiredFields(t *testing.T) {
 	assert.Equal(t, "0.0.9", tx.GetStakeRecipient().String())
 }
 
-func TestUnitClprDeregisterConnectorTransactionRejectsBadIDLength(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionRejectsBadIDLength(t *testing.T) {
 	t.Parallel()
 
 	for _, length := range []int{0, 31, 33} {
-		tx := clprReadyDeregisterConnector(t).SetConnectorID(clprBytes(length, 1))
+		tx := clprReadyDeleteConnector(t).SetConnectorID(clprBytes(length, 1))
 		_, err := tx.Freeze()
 		assert.ErrorContains(t, err, "connectorID must be exactly 32 bytes")
 		assert.False(t, tx.IsFrozen())
 	}
 }
 
-func TestUnitClprDeregisterConnectorTransactionFrozenSettersKeepState(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionFrozenSettersKeepState(t *testing.T) {
 	t.Parallel()
 
-	tx := clprReadyDeregisterConnector(t)
+	tx := clprReadyDeleteConnector(t)
 	_, err := tx.Freeze()
 	require.NoError(t, err)
 	tx.Sign(clprOwnershipVectors[1].key(t))
@@ -169,19 +169,19 @@ func TestUnitClprDeregisterConnectorTransactionFrozenSettersKeepState(t *testing
 	assert.Equal(t, before, after)
 }
 
-func TestUnitClprDeregisterConnectorTransactionFrozenBytesRejectedBeforeExecute(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionFrozenBytesRejectedBeforeExecute(t *testing.T) {
 	t.Parallel()
 
 	frozen, err := TransactionFromBytes(clprFrozenBytes(t, &services.TransactionBody{
-		Data: &services.TransactionBody_ClprDeregisterConnector{
-			ClprDeregisterConnector: &services.ClprDeregisterConnectorTransactionBody{
+		Data: &services.TransactionBody_ClprDeleteConnector{
+			ClprDeleteConnector: &services.ClprDeleteConnectorTransactionBody{
 				ChannelId:   clprBytes(32, 0),
 				ConnectorId: clprBytes(32, 0),
 			},
 		},
 	}))
 	require.NoError(t, err)
-	assert.True(t, frozen.(ClprDeregisterConnectorTransaction).IsFrozen())
+	assert.True(t, frozen.(ClprDeleteConnectorTransaction).IsFrozen())
 
 	client, err := _NewMockClient()
 	require.NoError(t, err)
@@ -192,9 +192,9 @@ func TestUnitClprDeregisterConnectorTransactionFrozenBytesRejectedBeforeExecute(
 	assert.ErrorContains(t, err, "'stakeRecipient'")
 }
 
-func TestUnitClprDeregisterConnectorTransactionCannotSchedule(t *testing.T) {
+func TestUnitClprDeleteConnectorTransactionCannotSchedule(t *testing.T) {
 	t.Parallel()
 
-	_, err := clprReadyDeregisterConnector(t).Schedule()
-	assert.EqualError(t, err, "cannot schedule `ClprDeregisterConnectorTransaction`")
+	_, err := clprReadyDeleteConnector(t).Schedule()
+	assert.EqualError(t, err, "cannot schedule `ClprDeleteConnectorTransaction`")
 }

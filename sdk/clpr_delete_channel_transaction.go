@@ -8,41 +8,41 @@ import (
 	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
 )
 
-// ClprCloseChannelTransaction closes a CLPR Channel (HIP-1535). It requires
-// CLPR admin authorization (Treasury or System Admin).
+// ClprDeleteChannelTransaction closes a CLPR Channel (HIP-1535). It requires
+// CLPR admin authorization (Treasury, System Admin, or the configured CLPR admin).
 // An existing Channel drains and closes. When no Channel exists, the optional ownership commitment
 // names an abandoned pending registration to sweep; it is ignored when the Channel exists.
-type ClprCloseChannelTransaction struct {
-	*Transaction[*ClprCloseChannelTransaction]
+type ClprDeleteChannelTransaction struct {
+	*Transaction[*ClprDeleteChannelTransaction]
 	fieldErrors         _ClprFieldErrors
 	channelID           []byte
 	ownershipCommitment []byte
 }
 
-// NewClprCloseChannelTransaction creates a ClprCloseChannelTransaction.
-func NewClprCloseChannelTransaction() *ClprCloseChannelTransaction {
-	tx := &ClprCloseChannelTransaction{}
+// NewClprDeleteChannelTransaction creates a ClprDeleteChannelTransaction.
+func NewClprDeleteChannelTransaction() *ClprDeleteChannelTransaction {
+	tx := &ClprDeleteChannelTransaction{}
 	tx.Transaction = _NewTransaction(tx)
 
 	return tx
 }
 
-func _ClprCloseChannelTransactionFromProtobuf(tx Transaction[*ClprCloseChannelTransaction], pb *services.TransactionBody) ClprCloseChannelTransaction {
-	body := pb.GetClprCloseChannel()
+func _ClprDeleteChannelTransactionFromProtobuf(tx Transaction[*ClprDeleteChannelTransaction], pb *services.TransactionBody) ClprDeleteChannelTransaction {
+	body := pb.GetClprDeleteChannel()
 
-	clprCloseChannelTransaction := ClprCloseChannelTransaction{
+	clprDeleteChannelTransaction := ClprDeleteChannelTransaction{
 		channelID:           _ClprBytesFromProtobuf(body.GetChannelId()),
 		ownershipCommitment: _ClprBytesFromProtobuf(body.GetOwnershipCommitment()),
 	}
 
-	tx.childTransaction = &clprCloseChannelTransaction
-	clprCloseChannelTransaction.Transaction = &tx
-	return clprCloseChannelTransaction
+	tx.childTransaction = &clprDeleteChannelTransaction
+	clprDeleteChannelTransaction.Transaction = &tx
+	return clprDeleteChannelTransaction
 }
 
 // SetChannelID sets the 32-byte ID of the Channel to close.
 // A value of another length is not stored; the previous value is kept and freezing fails.
-func (tx *ClprCloseChannelTransaction) SetChannelID(channelID []byte) *ClprCloseChannelTransaction {
+func (tx *ClprDeleteChannelTransaction) SetChannelID(channelID []byte) *ClprDeleteChannelTransaction {
 	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("channelID", _ClprCheckLength("channelID", channelID)) {
 		return tx
 	}
@@ -51,13 +51,13 @@ func (tx *ClprCloseChannelTransaction) SetChannelID(channelID []byte) *ClprClose
 }
 
 // GetChannelID returns a copy of the Channel ID, or nil if it is not set.
-func (tx *ClprCloseChannelTransaction) GetChannelID() []byte {
+func (tx *ClprDeleteChannelTransaction) GetChannelID() []byte {
 	return _ClprCopyBytes(tx.channelID)
 }
 
 // SetOwnershipCommitment sets the optional 32-byte commitment of a pending registration to sweep.
 // A value of another length is not stored; the previous value is kept and freezing fails.
-func (tx *ClprCloseChannelTransaction) SetOwnershipCommitment(commitment []byte) *ClprCloseChannelTransaction {
+func (tx *ClprDeleteChannelTransaction) SetOwnershipCommitment(commitment []byte) *ClprDeleteChannelTransaction {
 	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("ownershipCommitment", _ClprCheckLength("ownershipCommitment", commitment)) {
 		return tx
 	}
@@ -66,21 +66,21 @@ func (tx *ClprCloseChannelTransaction) SetOwnershipCommitment(commitment []byte)
 }
 
 // GetOwnershipCommitment returns a copy of the ownership commitment, or nil if it is not set.
-func (tx *ClprCloseChannelTransaction) GetOwnershipCommitment() []byte {
+func (tx *ClprDeleteChannelTransaction) GetOwnershipCommitment() []byte {
 	return _ClprCopyBytes(tx.ownershipCommitment)
 }
 
 // ----------- Overridden functions ----------------
 
-func (tx ClprCloseChannelTransaction) getName() string {
-	return "ClprCloseChannelTransaction"
+func (tx ClprDeleteChannelTransaction) getName() string {
+	return "ClprDeleteChannelTransaction"
 }
 
-func (tx ClprCloseChannelTransaction) validateNetworkOnIDs(*Client) error {
+func (tx ClprDeleteChannelTransaction) validateNetworkOnIDs(*Client) error {
 	return nil
 }
 
-func (tx ClprCloseChannelTransaction) validateTransactionFields() error {
+func (tx ClprDeleteChannelTransaction) validateTransactionFields() error {
 	if err := _ClprRequireID(tx.getName(), "channelID", tx.channelID, tx.fieldErrors); err != nil {
 		return err
 	}
@@ -96,36 +96,36 @@ func (tx ClprCloseChannelTransaction) validateTransactionFields() error {
 	return nil
 }
 
-func (tx ClprCloseChannelTransaction) validateFrozenExecute() error {
+func (tx ClprDeleteChannelTransaction) validateFrozenExecute() error {
 	return tx.validateTransactionFields()
 }
 
-func (tx ClprCloseChannelTransaction) build() *services.TransactionBody {
+func (tx ClprDeleteChannelTransaction) build() *services.TransactionBody {
 	body := tx.buildTransactionBody()
-	body.Data = &services.TransactionBody_ClprCloseChannel{
-		ClprCloseChannel: tx.buildProtoBody(),
+	body.Data = &services.TransactionBody_ClprDeleteChannel{
+		ClprDeleteChannel: tx.buildProtoBody(),
 	}
 
 	return body
 }
 
-func (tx ClprCloseChannelTransaction) buildScheduled() (*services.SchedulableTransactionBody, error) {
+func (tx ClprDeleteChannelTransaction) buildScheduled() (*services.SchedulableTransactionBody, error) {
 	return nil, _ClprCannotSchedule(tx.getName())
 }
 
-func (tx ClprCloseChannelTransaction) buildProtoBody() *services.ClprCloseChannelTransactionBody {
-	return &services.ClprCloseChannelTransactionBody{
+func (tx ClprDeleteChannelTransaction) buildProtoBody() *services.ClprDeleteChannelTransactionBody {
+	return &services.ClprDeleteChannelTransactionBody{
 		ChannelId:           _ClprCopyBytes(tx.channelID),
 		OwnershipCommitment: _ClprCopyBytes(tx.ownershipCommitment),
 	}
 }
 
-func (tx ClprCloseChannelTransaction) getMethod(channel *_Channel) _Method {
+func (tx ClprDeleteChannelTransaction) getMethod(channel *_Channel) _Method {
 	return _Method{
-		transaction: channel._GetClpr().CloseChannel,
+		transaction: channel._GetClpr().DeleteChannel,
 	}
 }
 
-func (tx ClprCloseChannelTransaction) getBaseTransaction() *Transaction[TransactionInterface] {
+func (tx ClprDeleteChannelTransaction) getBaseTransaction() *Transaction[TransactionInterface] {
 	return castFromConcreteToBaseTransaction(tx.Transaction, &tx)
 }

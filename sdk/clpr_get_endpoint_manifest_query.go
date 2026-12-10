@@ -11,6 +11,7 @@ import (
 // ClprGetEndpointManifestQuery returns the local CLPR endpoint manifest and its state proof (HIP-1535).
 type ClprGetEndpointManifestQuery struct {
 	Query
+	forManifestRecovery bool
 }
 
 // NewClprGetEndpointManifestQuery creates a ClprGetEndpointManifestQuery.
@@ -19,6 +20,17 @@ func NewClprGetEndpointManifestQuery() *ClprGetEndpointManifestQuery {
 	return &ClprGetEndpointManifestQuery{
 		Query: _NewQuery(true, &header),
 	}
+}
+
+// SetForManifestRecovery requests a manifest-only proof with its authenticated source timestamp.
+func (q *ClprGetEndpointManifestQuery) SetForManifestRecovery(recoverManifest bool) *ClprGetEndpointManifestQuery {
+	q.forManifestRecovery = recoverManifest
+	return q
+}
+
+// GetForManifestRecovery reports whether the recovery form was requested.
+func (q *ClprGetEndpointManifestQuery) GetForManifestRecovery() bool {
+	return q.forManifestRecovery
 }
 
 // SetGrpcDeadline When execution is attempted, a single attempt will timeout when this deadline is reached. (The SDK may subsequently retry the execution.)
@@ -105,7 +117,8 @@ func (q *ClprGetEndpointManifestQuery) getName() string {
 func (q *ClprGetEndpointManifestQuery) buildQuery() *services.Query {
 	pb := services.Query_ClprGetEndpointManifest{
 		ClprGetEndpointManifest: &services.ClprGetEndpointManifestQuery{
-			Header: q.pbHeader,
+			Header:              q.pbHeader,
+			ForManifestRecovery: q.forManifestRecovery,
 		},
 	}
 

@@ -71,13 +71,17 @@ func run(protoServicesDir string, protoSourceDirs []string) error {
 		return err
 	}
 
-	removeFilesWithExtension(getProjectRootPath(), "proto/services", ".pb.go")
+	generatedDir, err := os.MkdirTemp("", "hiero-generated-protos-")
+	if err != nil {
+		return fmt.Errorf("creating generated output directory: %w", err)
+	}
+	defer os.RemoveAll(generatedDir)
 
-	if err := buildProtos(protoFiles, stagingDir); err != nil {
+	if err := buildProtos(protoFiles, stagingDir, generatedDir); err != nil {
 		return fmt.Errorf("running protoc: %w", err)
 	}
 
-	return nil
+	return installProtos(generatedDir, filepath.Join(getProjectRootPath(), "proto/services"))
 }
 
 // stageProtoFiles copies every .proto file under the given directories into stagingDir,
@@ -186,12 +190,12 @@ func getProjectRootPath() string {
 	return path.Join(filename, "../../../..")
 }
 
-// buildProtos compiles the given staged proto files into proto/services.
-func buildProtos(protoFiles []string, stagingDir string) error {
+// buildProtos compiles staged proto files before touching the checked-in bindings.
+func buildProtos(protoFiles []string, stagingDir, generatedDir string) error {
 	cmdArgs := []string{
-		"--go_out=proto/services/",
+		"--go_out=" + generatedDir,
 		"--go_opt=paths=source_relative",
-		"--go-grpc_out=proto/services/",
+		"--go-grpc_out=" + generatedDir,
 		"--go-grpc_opt=paths=source_relative",
 		"-I" + stagingDir,
 	}
@@ -227,24 +231,37 @@ func executeCommand(cmd *exec.Cmd) error {
 	return nil
 }
 
-// removeFilesWithExtension removes all files with the given extension in the specified directory.
-func removeFilesWithExtension(rootDir, module, ext string) {
-	err := filepath.Walk(path.Join(rootDir, module), func(filename string, info fs.FileInfo, err error) error {
+// installProtos replaces generated files and removes bindings no longer in the schema.
+func installProtos(generatedDir, destDir string) error {
+	generated, err := os.ReadDir(generatedDir)
+	if err != nil {
+		return err
+	}
+	existing, err := os.ReadDir(destDir)
+	if err != nil {
+		return err
+	}
+
+	installed := make(map[string]bool, len(generated))
+	for _, entry := range generated {
+		name := entry.Name()
+		content, err := os.ReadFile(filepath.Join(generatedDir, name)) //nolint:gosec
 		if err != nil {
 			return err
 		}
+		if err := os.WriteFile(filepath.Join(destDir, name), content, 0o644); err != nil { //nolint:gosec
+			return err
+		}
+		installed[name] = true
+	}
 
-		if strings.HasSuffix(filename, ext) {
-			// G122: This is a build-time code generator script, not production code.
-			// The TOCTOU risk from symlink traversal is acceptable in this context.
-			if err := os.Remove(filename); err != nil { //nolint:gosec
+	for _, entry := range existing {
+		name := entry.Name()
+		if !entry.IsDir() && strings.HasSuffix(name, ".pb.go") && !installed[name] {
+			if err := os.Remove(filepath.Join(destDir, name)); err != nil {
 				return err
 			}
 		}
-
-		return nil
-	})
-	if err != nil {
-		panic(err)
 	}
+	return nil
 }

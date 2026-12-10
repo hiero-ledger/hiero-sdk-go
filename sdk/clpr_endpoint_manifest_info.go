@@ -8,7 +8,8 @@ import (
 
 // ClprEndpointManifestInfo is the local CLPR endpoint manifest returned by
 // ClprGetEndpointManifestQuery (HIP-1535). ManifestStateProof is the state proof of the manifest in the
-// latest signed snapshot. An empty proof is a successful read: no signed snapshot exists yet, so retry later.
+// latest signed snapshot, or the manifest-only recovery proof when requested. An empty proof is a
+// successful read when a signed snapshot is unavailable.
 type ClprEndpointManifestInfo struct {
 	Version            uint64
 	ServiceAddress     []byte

@@ -18,38 +18,32 @@ func clprExecuteCases(t *testing.T) []struct {
 	method string
 	build  func() TransactionInterface
 } {
-	key := clprOwnershipVectors[1].key(t)
+	key, err := PrivateKeyGenerateEd25519()
+	require.NoError(t, err)
 	channelID := clprHex(t, clprVectorChannelID)
 	salt := clprHex(t, clprVectorSalt)
-	connectorID := clprHex(t, clprOwnershipVectors[1].connectorID)
+	connectorID, err := ComputeClprConnectorID(key.PublicKey(), salt)
+	require.NoError(t, err)
 
 	return []struct {
 		method string
 		build  func() TransactionInterface
 	}{
-		{"registerChannel", func() TransactionInterface {
-			return NewClprRegisterChannelTransaction().SetOwnershipCommitment(clprBytes(32, 1))
+		{"createChannel", func() TransactionInterface {
+			return NewClprCreateChannelTransaction().SetChannelID(channelID).SetSalt(salt).
+				SetVerifierContract(ContractID{Contract: 345}).SetConfigProofBytes([]byte{1}).
+				SetEndpointManifestProofBytes([]byte{2}).SetPeerVerifier([]byte{3})
 		}},
-		{"completeChannel", func() TransactionInterface {
-			tx, err := NewClprCompleteChannelTransaction().SetChannelID(channelID).SetVerifierContract(ContractID{Contract: 345}).
-				SetConfigProofBytes([]byte{1}).SetOwnershipProof(key)
-			require.NoError(t, err)
-			return tx
+		{"deleteChannel", func() TransactionInterface {
+			return NewClprDeleteChannelTransaction().SetChannelID(channelID)
 		}},
-		{"closeChannel", func() TransactionInterface {
-			return NewClprCloseChannelTransaction().SetChannelID(channelID)
+		{"createConnector", func() TransactionInterface {
+			return NewClprCreateConnectorTransaction().SetChannelID(channelID).SetConnectorID(connectorID).
+				SetIdentityKey(key.PublicKey()).SetSalt(salt).SetConnectorContract(ContractID{Contract: 345}).
+				SetAdminKey(key.PublicKey())
 		}},
-		{"registerConnector", func() TransactionInterface {
-			return NewClprRegisterConnectorTransaction().SetCommitment(clprBytes(32, 1)).SetChannelID(channelID)
-		}},
-		{"completeConnector", func() TransactionInterface {
-			tx, err := NewClprCompleteConnectorTransaction().SetChannelID(channelID).SetConnectorID(connectorID).
-				SetSalt(salt).SetConnectorContract(ContractID{Contract: 345}).SetAdminKey(key.PublicKey()).SetOwnershipProof(key)
-			require.NoError(t, err)
-			return tx
-		}},
-		{"deregisterConnector", func() TransactionInterface {
-			return NewClprDeregisterConnectorTransaction().SetChannelID(channelID).SetConnectorID(connectorID).
+		{"deleteConnector", func() TransactionInterface {
+			return NewClprDeleteConnectorTransaction().SetChannelID(channelID).SetConnectorID(connectorID).
 				SetStakeRecipient(AccountID{Account: 1001})
 		}},
 		{"submitBundle", func() TransactionInterface {

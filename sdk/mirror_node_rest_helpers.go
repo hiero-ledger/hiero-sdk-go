@@ -30,16 +30,8 @@ func mirrorNodeRestBaseURL(client *Client) (string, error) {
 
 // mirrorNodeGetJSONObject GETs path and decodes the body as a JSON object. A non-2xx body is decoded too, unless retries ran out.
 func mirrorNodeGetJSONObject(client *Client, path mirrorNodeRestPath) (map[string]interface{}, error) {
-	restClient, err := client.mirrorRestClient(path, client.mirrorHttpPolicy())
+	resp, err := mirrorNodeGetResponse(client, path)
 	if err != nil {
-		return nil, err
-	}
-
-	resp, err := restClient.get(path, CancellationNone())
-	if err != nil {
-		if errors.Is(err, errMirrorHttpRetriesExhausted) {
-			return nil, mirrorNodeStatusError(resp)
-		}
 		return nil, err
 	}
 
@@ -49,6 +41,23 @@ func mirrorNodeGetJSONObject(client *Client, path mirrorNodeRestPath) (map[strin
 	}
 
 	return result, nil
+}
+
+func mirrorNodeGetResponse(client *Client, path mirrorNodeRestPath) (HttpResponse, error) {
+	restClient, err := client.mirrorRestClient(path, client.mirrorHttpPolicy())
+	if err != nil {
+		return HttpResponse{}, err
+	}
+
+	resp, err := restClient.get(path, CancellationNone())
+	if err != nil {
+		if errors.Is(err, errMirrorHttpRetriesExhausted) {
+			return resp, mirrorNodeStatusError(resp)
+		}
+		return resp, err
+	}
+
+	return resp, nil
 }
 
 // linksJSON is the pagination block on every paginated mirror node response.

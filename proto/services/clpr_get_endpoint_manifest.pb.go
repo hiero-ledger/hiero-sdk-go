@@ -24,15 +24,19 @@ const (
 // *
 // Query to retrieve the current CLPR endpoint manifest for this ledger (spec §6.5).
 // Public read: no authorization required. Callers use the response to build the
-// endpoint_manifest_proof_bytes needed by ClprCompleteChannel (spec PR #332) and
+// endpoint_manifest_proof_bytes needed by ClprCreateChannel (spec PR #332) and
 // to construct manifest-recovery ClprSubmitBundle calls (spec PR #336).
 type ClprGetEndpointManifestQuery struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// *
 	// Standard query header.
-	Header        *QueryHeader `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Header *QueryHeader `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	// *
+	// Request a manifest-only bundle proof that also authenticates the source block timestamp,
+	// for use in ClprSubmitBundle. Defaults to the manifest proof used by ClprCompleteChannel.
+	ForManifestRecovery bool `protobuf:"varint,2,opt,name=for_manifest_recovery,json=forManifestRecovery,proto3" json:"for_manifest_recovery,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ClprGetEndpointManifestQuery) Reset() {
@@ -72,6 +76,13 @@ func (x *ClprGetEndpointManifestQuery) GetHeader() *QueryHeader {
 	return nil
 }
 
+func (x *ClprGetEndpointManifestQuery) GetForManifestRecovery() bool {
+	if x != nil {
+		return x.ForManifestRecovery
+	}
+	return false
+}
+
 // *
 // Response containing the current CLPR endpoint manifest.
 type ClprGetEndpointManifestResponse struct {
@@ -87,8 +98,9 @@ type ClprGetEndpointManifestResponse struct {
 	// singleton leaf up to the latest signed block root on this ledger.
 	//
 	// Suitable verbatim as endpoint_manifest_proof_bytes for a peer's
-	// ClprCompleteChannel transaction when that peer's verifier is the
+	// ClprCreateChannel transaction when that peer's verifier is the
 	// native HieroTssVerifier (or any verifier that accepts a StateProof).
+	// When for_manifest_recovery is set, the proof is instead shaped for ClprSubmitBundle.
 	//
 	// Empty when no signed block snapshot is available yet (e.g. during node
 	// bring-up before the first block is signed); clients should retry.
@@ -152,9 +164,10 @@ var File_clpr_get_endpoint_manifest_proto protoreflect.FileDescriptor
 
 const file_clpr_get_endpoint_manifest_proto_rawDesc = "" +
 	"\n" +
-	" clpr_get_endpoint_manifest.proto\x12\x19com.hedera.hapi.node.clpr\x1a\x12query_header.proto\x1a\x15response_header.proto\x1a\x1cclpr_endpoint_manifest.proto\"J\n" +
+	" clpr_get_endpoint_manifest.proto\x12\x19com.hedera.hapi.node.clpr\x1a\x12query_header.proto\x1a\x15response_header.proto\x1a\x1cclpr_endpoint_manifest.proto\"~\n" +
 	"\x1cClprGetEndpointManifestQuery\x12*\n" +
-	"\x06header\x18\x01 \x01(\v2\x12.proto.QueryHeaderR\x06header\"\xd5\x01\n" +
+	"\x06header\x18\x01 \x01(\v2\x12.proto.QueryHeaderR\x06header\x122\n" +
+	"\x15for_manifest_recovery\x18\x02 \x01(\bR\x13forManifestRecovery\"\xd5\x01\n" +
 	"\x1fClprGetEndpointManifestResponse\x12-\n" +
 	"\x06header\x18\x01 \x01(\v2\x15.proto.ResponseHeaderR\x06header\x12Q\n" +
 	"\bmanifest\x18\x02 \x01(\v25.com.hedera.hapi.node.state.clpr.ClprEndpointManifestR\bmanifest\x120\n" +

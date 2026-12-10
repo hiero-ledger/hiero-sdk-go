@@ -46,8 +46,8 @@ const (
 	// Genesis setup initialized the CLPR singletons.
 	ClprMaintenanceReason_GENESIS_INITIALIZATION ClprMaintenanceReason = 1
 	// *
-	// Post-upgrade setup initialized CLPR singletons missing from the
-	// state of the prior software version.
+	// Post-upgrade setup initialized missing CLPR singletons or migrated
+	// the legacy chain ID in the ledger configuration.
 	ClprMaintenanceReason_UPGRADE_INITIALIZATION ClprMaintenanceReason = 2
 	// *
 	// Post-upgrade setup reconciled the endpoint manifest with the new

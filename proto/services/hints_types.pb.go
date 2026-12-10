@@ -586,9 +586,14 @@ type HintsConstruction struct {
 	// * The bound CRS generation; zero means this construction is waiting to be bound.
 	CrsId uint64 `protobuf:"varint,7,opt,name=crs_id,json=crsId,proto3" json:"crs_id,omitempty"`
 	// * The effective party capacity, which MUST NOT decrease across roster transitions.
-	NumParties    uint32 `protobuf:"varint,8,opt,name=num_parties,json=numParties,proto3" json:"num_parties,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	NumParties uint32 `protobuf:"varint,8,opt,name=num_parties,json=numParties,proto3" json:"num_parties,omitempty"`
+	// *
+	// The complete target roster weight committed in the verification key.
+	// Frozen at the preprocessing cutoff for history-backed constructions. If
+	// absent, preprocessing commits only the weight of parties with valid hints.
+	PreprocessingRosterWeight *wrapperspb.UInt64Value `protobuf:"bytes,9,opt,name=preprocessing_roster_weight,json=preprocessingRosterWeight,proto3" json:"preprocessing_roster_weight,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *HintsConstruction) Reset() {
@@ -688,6 +693,13 @@ func (x *HintsConstruction) GetNumParties() uint32 {
 		return x.NumParties
 	}
 	return 0
+}
+
+func (x *HintsConstruction) GetPreprocessingRosterWeight() *wrapperspb.UInt64Value {
+	if x != nil {
+		return x.PreprocessingRosterWeight
+	}
+	return nil
 }
 
 type isHintsConstruction_PreprocessingState interface {
@@ -991,7 +1003,7 @@ const file_hints_types_proto_rawDesc = "" +
 	"\fparty_weight\x18\x03 \x01(\x04R\vpartyWeight\"\xc3\x01\n" +
 	"\vHintsScheme\x12_\n" +
 	"\x11preprocessed_keys\x18\x01 \x01(\v22.com.hedera.hapi.node.state.hints.PreprocessedKeysR\x10preprocessedKeys\x12S\n" +
-	"\x0enode_party_ids\x18\x02 \x03(\v2-.com.hedera.hapi.node.state.hints.NodePartyIdR\fnodePartyIds\"\xd0\x03\n" +
+	"\x0enode_party_ids\x18\x02 \x03(\v2-.com.hedera.hapi.node.state.hints.NodePartyIdR\fnodePartyIds\"\xae\x04\n" +
 	"\x11HintsConstruction\x12'\n" +
 	"\x0fconstruction_id\x18\x01 \x01(\x04R\x0econstructionId\x12,\n" +
 	"\x12source_roster_hash\x18\x02 \x01(\fR\x10sourceRosterHash\x12,\n" +
@@ -1001,7 +1013,8 @@ const file_hints_types_proto_rawDesc = "" +
 	"\fhints_scheme\x18\x06 \x01(\v2-.com.hedera.hapi.node.state.hints.HintsSchemeH\x00R\vhintsScheme\x12\x15\n" +
 	"\x06crs_id\x18\a \x01(\x04R\x05crsId\x12\x1f\n" +
 	"\vnum_parties\x18\b \x01(\rR\n" +
-	"numPartiesB\x15\n" +
+	"numParties\x12\\\n" +
+	"\x1bpreprocessing_roster_weight\x18\t \x01(\v2\x1c.google.protobuf.UInt64ValueR\x19preprocessingRosterWeightB\x15\n" +
 	"\x13preprocessing_state\"A\n" +
 	"\x0eCrsContributor\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\x04R\x06nodeId\x12\x16\n" +
@@ -1069,15 +1082,16 @@ var file_hints_types_proto_depIdxs = []int32{
 	11, // 4: com.hedera.hapi.node.state.hints.HintsConstruction.grace_period_end_time:type_name -> proto.Timestamp
 	11, // 5: com.hedera.hapi.node.state.hints.HintsConstruction.preprocessing_start_time:type_name -> proto.Timestamp
 	7,  // 6: com.hedera.hapi.node.state.hints.HintsConstruction.hints_scheme:type_name -> com.hedera.hapi.node.state.hints.HintsScheme
-	0,  // 7: com.hedera.hapi.node.state.hints.CRSState.stage:type_name -> com.hedera.hapi.node.state.hints.CRSStage
-	12, // 8: com.hedera.hapi.node.state.hints.CRSState.next_contributing_node_id:type_name -> google.protobuf.UInt64Value
-	11, // 9: com.hedera.hapi.node.state.hints.CRSState.contribution_end_time:type_name -> proto.Timestamp
-	9,  // 10: com.hedera.hapi.node.state.hints.CRSState.contributors:type_name -> com.hedera.hapi.node.state.hints.CrsContributor
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	12, // 7: com.hedera.hapi.node.state.hints.HintsConstruction.preprocessing_roster_weight:type_name -> google.protobuf.UInt64Value
+	0,  // 8: com.hedera.hapi.node.state.hints.CRSState.stage:type_name -> com.hedera.hapi.node.state.hints.CRSStage
+	12, // 9: com.hedera.hapi.node.state.hints.CRSState.next_contributing_node_id:type_name -> google.protobuf.UInt64Value
+	11, // 10: com.hedera.hapi.node.state.hints.CRSState.contribution_end_time:type_name -> proto.Timestamp
+	9,  // 11: com.hedera.hapi.node.state.hints.CRSState.contributors:type_name -> com.hedera.hapi.node.state.hints.CrsContributor
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_hints_types_proto_init() }

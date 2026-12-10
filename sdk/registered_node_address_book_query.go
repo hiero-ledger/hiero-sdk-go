@@ -3,6 +3,7 @@ package hiero
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -251,6 +252,12 @@ func adminKeyFromJSON(raw adminKeyJSON) (Key, error) {
 		return PublicKeyFromStringEd25519(raw.Key)
 	case "ECDSA_SECP256K1":
 		return PublicKeyFromStringECDSA(raw.Key)
+	case "PROTOBUFENCODED":
+		encoded, err := hex.DecodeString(raw.Key)
+		if err != nil {
+			return nil, err
+		}
+		return KeyFromBytes(encoded)
 	default:
 		return PublicKeyFromString(raw.Key)
 	}

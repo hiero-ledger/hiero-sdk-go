@@ -227,6 +227,67 @@ func (x *ProofKey) GetKey() []byte {
 }
 
 // *
+// A member and its original listed weight in a committed WRAPS address book.
+// Every member is retained, including members whose selected key is the
+// sentinel key. A sentinel member's listed weight is part of the commitment,
+// even though it contributes no effective weight to the WRAPS signing quorum.
+type ProofNodeWeight struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// *
+	// The node id.
+	NodeId uint64 `protobuf:"varint,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
+	// *
+	// The original listed weight committed for this node.
+	Weight        uint64 `protobuf:"varint,2,opt,name=weight,proto3" json:"weight,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProofNodeWeight) Reset() {
+	*x = ProofNodeWeight{}
+	mi := &file_history_types_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProofNodeWeight) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProofNodeWeight) ProtoMessage() {}
+
+func (x *ProofNodeWeight) ProtoReflect() protoreflect.Message {
+	mi := &file_history_types_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProofNodeWeight.ProtoReflect.Descriptor instead.
+func (*ProofNodeWeight) Descriptor() ([]byte, []int) {
+	return file_history_types_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ProofNodeWeight) GetNodeId() uint64 {
+	if x != nil {
+		return x.NodeId
+	}
+	return 0
+}
+
+func (x *ProofNodeWeight) GetWeight() uint64 {
+	if x != nil {
+		return x.Weight
+	}
+	return 0
+}
+
+// *
 // A piece of new history in the form of an address book hash and
 // associated metadata.
 type History struct {
@@ -243,7 +304,7 @@ type History struct {
 
 func (x *History) Reset() {
 	*x = History{}
-	mi := &file_history_types_proto_msgTypes[2]
+	mi := &file_history_types_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -255,7 +316,7 @@ func (x *History) String() string {
 func (*History) ProtoMessage() {}
 
 func (x *History) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[2]
+	mi := &file_history_types_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -268,7 +329,7 @@ func (x *History) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use History.ProtoReflect.Descriptor instead.
 func (*History) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{2}
+	return file_history_types_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *History) GetAddressBookHash() []byte {
@@ -311,13 +372,22 @@ type HistoryProof struct {
 	// preceding signing generation. Required for rotation proof votes so consensus
 	// can validate and persist explicit key provenance. Absent for genesis.
 	KeyProvenanceSignature []byte `protobuf:"bytes,5,opt,name=key_provenance_signature,json=keyProvenanceSignature,proto3" json:"key_provenance_signature,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// *
+	// The complete target address book's weighted membership, ordered by node id.
+	// Together with target_proof_keys (and the sentinel for each member without a
+	// selected key), this reconstructs the committed target book independently of
+	// the platform roster, hinTS participant set, and subsequent key publications.
+	// The snapshot survives ordinary candidate-roster replacement and is required
+	// to extend a WRAPS proof after its original target roster has been pruned.
+	// Absent only on proofs written before this snapshot field was introduced.
+	TargetNodeWeights []*ProofNodeWeight `protobuf:"bytes,6,rep,name=target_node_weights,json=targetNodeWeights,proto3" json:"target_node_weights,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *HistoryProof) Reset() {
 	*x = HistoryProof{}
-	mi := &file_history_types_proto_msgTypes[3]
+	mi := &file_history_types_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -329,7 +399,7 @@ func (x *HistoryProof) String() string {
 func (*HistoryProof) ProtoMessage() {}
 
 func (x *HistoryProof) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[3]
+	mi := &file_history_types_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -342,7 +412,7 @@ func (x *HistoryProof) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryProof.ProtoReflect.Descriptor instead.
 func (*HistoryProof) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{3}
+	return file_history_types_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HistoryProof) GetTargetProofKeys() []*ProofKey {
@@ -376,6 +446,13 @@ func (x *HistoryProof) GetUncompressedWrapsProof() []byte {
 func (x *HistoryProof) GetKeyProvenanceSignature() []byte {
 	if x != nil {
 		return x.KeyProvenanceSignature
+	}
+	return nil
+}
+
+func (x *HistoryProof) GetTargetNodeWeights() []*ProofNodeWeight {
+	if x != nil {
+		return x.TargetNodeWeights
 	}
 	return nil
 }
@@ -431,13 +508,21 @@ type HistoryProofConstruction struct {
 	// an earlier attempt published an R1 message but not a later one before
 	// its grace period ended.
 	WrapsExcludedNodeIds []uint64 `protobuf:"varint,14,rep,packed,name=wraps_excluded_node_ids,json=wrapsExcludedNodeIds,proto3" json:"wraps_excluded_node_ids,omitempty"`
+	// *
+	// The WRAPS signing and book-selection protocol under which this attempt was
+	// created. Version zero identifies legacy attempts whose transcript and votes
+	// may have used hinTS-derived book positions or different source authority.
+	// An unfinished attempt from another protocol is replaced with a fresh
+	// construction id before any transcript or vote is replayed. Completed proofs
+	// retain their original version and committed trust root.
+	WrapsProtocolVersion uint32 `protobuf:"varint,15,opt,name=wraps_protocol_version,json=wrapsProtocolVersion,proto3" json:"wraps_protocol_version,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
 
 func (x *HistoryProofConstruction) Reset() {
 	*x = HistoryProofConstruction{}
-	mi := &file_history_types_proto_msgTypes[4]
+	mi := &file_history_types_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -449,7 +534,7 @@ func (x *HistoryProofConstruction) String() string {
 func (*HistoryProofConstruction) ProtoMessage() {}
 
 func (x *HistoryProofConstruction) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[4]
+	mi := &file_history_types_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -462,7 +547,7 @@ func (x *HistoryProofConstruction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryProofConstruction.ProtoReflect.Descriptor instead.
 func (*HistoryProofConstruction) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{4}
+	return file_history_types_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *HistoryProofConstruction) GetConstructionId() uint64 {
@@ -573,6 +658,13 @@ func (x *HistoryProofConstruction) GetWrapsExcludedNodeIds() []uint64 {
 	return nil
 }
 
+func (x *HistoryProofConstruction) GetWrapsProtocolVersion() uint32 {
+	if x != nil {
+		return x.WrapsProtocolVersion
+	}
+	return 0
+}
+
 type isHistoryProofConstruction_ProofState interface {
 	isHistoryProofConstruction_ProofState()
 }
@@ -645,7 +737,7 @@ type WrapsSigningState struct {
 
 func (x *WrapsSigningState) Reset() {
 	*x = WrapsSigningState{}
-	mi := &file_history_types_proto_msgTypes[5]
+	mi := &file_history_types_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -657,7 +749,7 @@ func (x *WrapsSigningState) String() string {
 func (*WrapsSigningState) ProtoMessage() {}
 
 func (x *WrapsSigningState) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[5]
+	mi := &file_history_types_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -670,7 +762,7 @@ func (x *WrapsSigningState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WrapsSigningState.ProtoReflect.Descriptor instead.
 func (*WrapsSigningState) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{5}
+	return file_history_types_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *WrapsSigningState) GetPhase() WrapsPhase {
@@ -703,7 +795,7 @@ type ConstructionNodeId struct {
 
 func (x *ConstructionNodeId) Reset() {
 	*x = ConstructionNodeId{}
-	mi := &file_history_types_proto_msgTypes[6]
+	mi := &file_history_types_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +807,7 @@ func (x *ConstructionNodeId) String() string {
 func (*ConstructionNodeId) ProtoMessage() {}
 
 func (x *ConstructionNodeId) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[6]
+	mi := &file_history_types_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +820,7 @@ func (x *ConstructionNodeId) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConstructionNodeId.ProtoReflect.Descriptor instead.
 func (*ConstructionNodeId) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{6}
+	return file_history_types_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ConstructionNodeId) GetConstructionId() uint64 {
@@ -761,7 +853,7 @@ type HistoryProofVote struct {
 
 func (x *HistoryProofVote) Reset() {
 	*x = HistoryProofVote{}
-	mi := &file_history_types_proto_msgTypes[7]
+	mi := &file_history_types_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -773,7 +865,7 @@ func (x *HistoryProofVote) String() string {
 func (*HistoryProofVote) ProtoMessage() {}
 
 func (x *HistoryProofVote) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[7]
+	mi := &file_history_types_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -786,7 +878,7 @@ func (x *HistoryProofVote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryProofVote.ProtoReflect.Descriptor instead.
 func (*HistoryProofVote) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{7}
+	return file_history_types_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *HistoryProofVote) GetVote() isHistoryProofVote_Vote {
@@ -852,7 +944,7 @@ type HistorySignature struct {
 
 func (x *HistorySignature) Reset() {
 	*x = HistorySignature{}
-	mi := &file_history_types_proto_msgTypes[8]
+	mi := &file_history_types_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -864,7 +956,7 @@ func (x *HistorySignature) String() string {
 func (*HistorySignature) ProtoMessage() {}
 
 func (x *HistorySignature) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[8]
+	mi := &file_history_types_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -877,7 +969,7 @@ func (x *HistorySignature) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistorySignature.ProtoReflect.Descriptor instead.
 func (*HistorySignature) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{8}
+	return file_history_types_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *HistorySignature) GetHistory() *History {
@@ -910,7 +1002,7 @@ type RecordedHistorySignature struct {
 
 func (x *RecordedHistorySignature) Reset() {
 	*x = RecordedHistorySignature{}
-	mi := &file_history_types_proto_msgTypes[9]
+	mi := &file_history_types_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -922,7 +1014,7 @@ func (x *RecordedHistorySignature) String() string {
 func (*RecordedHistorySignature) ProtoMessage() {}
 
 func (x *RecordedHistorySignature) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[9]
+	mi := &file_history_types_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -935,7 +1027,7 @@ func (x *RecordedHistorySignature) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordedHistorySignature.ProtoReflect.Descriptor instead.
 func (*RecordedHistorySignature) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{9}
+	return file_history_types_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RecordedHistorySignature) GetSigningTime() *Timestamp {
@@ -975,7 +1067,7 @@ type WrapsMessageDetails struct {
 
 func (x *WrapsMessageDetails) Reset() {
 	*x = WrapsMessageDetails{}
-	mi := &file_history_types_proto_msgTypes[10]
+	mi := &file_history_types_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -987,7 +1079,7 @@ func (x *WrapsMessageDetails) String() string {
 func (*WrapsMessageDetails) ProtoMessage() {}
 
 func (x *WrapsMessageDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[10]
+	mi := &file_history_types_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1000,7 +1092,7 @@ func (x *WrapsMessageDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WrapsMessageDetails.ProtoReflect.Descriptor instead.
 func (*WrapsMessageDetails) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{10}
+	return file_history_types_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *WrapsMessageDetails) GetPublicationTime() *Timestamp {
@@ -1043,7 +1135,7 @@ type WrapsMessageHistory struct {
 
 func (x *WrapsMessageHistory) Reset() {
 	*x = WrapsMessageHistory{}
-	mi := &file_history_types_proto_msgTypes[11]
+	mi := &file_history_types_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1147,7 @@ func (x *WrapsMessageHistory) String() string {
 func (*WrapsMessageHistory) ProtoMessage() {}
 
 func (x *WrapsMessageHistory) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[11]
+	mi := &file_history_types_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1160,7 @@ func (x *WrapsMessageHistory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WrapsMessageHistory.ProtoReflect.Descriptor instead.
 func (*WrapsMessageHistory) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{11}
+	return file_history_types_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *WrapsMessageHistory) GetMessages() []*WrapsMessageDetails {
@@ -1091,7 +1183,7 @@ type ChainOfTrustProof struct {
 
 func (x *ChainOfTrustProof) Reset() {
 	*x = ChainOfTrustProof{}
-	mi := &file_history_types_proto_msgTypes[12]
+	mi := &file_history_types_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1103,7 +1195,7 @@ func (x *ChainOfTrustProof) String() string {
 func (*ChainOfTrustProof) ProtoMessage() {}
 
 func (x *ChainOfTrustProof) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[12]
+	mi := &file_history_types_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1116,7 +1208,7 @@ func (x *ChainOfTrustProof) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChainOfTrustProof.ProtoReflect.Descriptor instead.
 func (*ChainOfTrustProof) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{12}
+	return file_history_types_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ChainOfTrustProof) GetProof() isChainOfTrustProof_Proof {
@@ -1188,7 +1280,7 @@ type AggregatedNodeSignatures struct {
 
 func (x *AggregatedNodeSignatures) Reset() {
 	*x = AggregatedNodeSignatures{}
-	mi := &file_history_types_proto_msgTypes[13]
+	mi := &file_history_types_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1200,7 +1292,7 @@ func (x *AggregatedNodeSignatures) String() string {
 func (*AggregatedNodeSignatures) ProtoMessage() {}
 
 func (x *AggregatedNodeSignatures) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[13]
+	mi := &file_history_types_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1213,7 +1305,7 @@ func (x *AggregatedNodeSignatures) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AggregatedNodeSignatures.ProtoReflect.Descriptor instead.
 func (*AggregatedNodeSignatures) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{13}
+	return file_history_types_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AggregatedNodeSignatures) GetAggregatedSignature() []byte {
@@ -1263,7 +1355,7 @@ type HintsKeyProvenance struct {
 
 func (x *HintsKeyProvenance) Reset() {
 	*x = HintsKeyProvenance{}
-	mi := &file_history_types_proto_msgTypes[14]
+	mi := &file_history_types_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1275,7 +1367,7 @@ func (x *HintsKeyProvenance) String() string {
 func (*HintsKeyProvenance) ProtoMessage() {}
 
 func (x *HintsKeyProvenance) ProtoReflect() protoreflect.Message {
-	mi := &file_history_types_proto_msgTypes[14]
+	mi := &file_history_types_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1288,7 +1380,7 @@ func (x *HintsKeyProvenance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HintsKeyProvenance.ProtoReflect.Descriptor instead.
 func (*HintsKeyProvenance) Descriptor() ([]byte, []int) {
-	return file_history_types_proto_rawDescGZIP(), []int{14}
+	return file_history_types_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *HintsKeyProvenance) GetSourceHintsConstructionId() uint64 {
@@ -1333,27 +1425,201 @@ func (x *HintsKeyProvenance) GetHistoryConstructionId() uint64 {
 	return 0
 }
 
+// *
+// A compact proof of actual block signing by an adopted hinTS key.
+//
+// Reconstruct the directly signed block root as
+// hashInternalNode(hashLeaf(Timestamp.PROTOBUF(timestamp)), sibling_hash).
+// The timestamp is the left child of that root. The signature MUST verify
+// under the target verification key recorded in the adopted provenance link.
+// Construction identifiers are bookkeeping and are not signed.
+type HintsKeyWitness struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// * The adopted hinTS generation whose block signature this carries.
+	TargetHintsConstructionId uint64 `protobuf:"varint,1,opt,name=target_hints_construction_id,json=targetHintsConstructionId,proto3" json:"target_hints_construction_id,omitempty"`
+	// * The directly signed block's canonical consensus timestamp.
+	Timestamp *Timestamp `protobuf:"bytes,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	// * The right child of the directly signed block root.
+	SiblingHash []byte `protobuf:"bytes,3,opt,name=sibling_hash,json=siblingHash,proto3" json:"sibling_hash,omitempty"`
+	// * The hinTS aggregate signature over the reconstructed block root.
+	Signature []byte `protobuf:"bytes,4,opt,name=signature,proto3" json:"signature,omitempty"`
+	// * The hash algorithm used by this block, independent of current configuration.
+	HashAlgorithm BlockHashAlgorithm `protobuf:"varint,5,opt,name=hash_algorithm,json=hashAlgorithm,proto3,enum=proto.BlockHashAlgorithm" json:"hash_algorithm,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HintsKeyWitness) Reset() {
+	*x = HintsKeyWitness{}
+	mi := &file_history_types_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HintsKeyWitness) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HintsKeyWitness) ProtoMessage() {}
+
+func (x *HintsKeyWitness) ProtoReflect() protoreflect.Message {
+	mi := &file_history_types_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HintsKeyWitness.ProtoReflect.Descriptor instead.
+func (*HintsKeyWitness) Descriptor() ([]byte, []int) {
+	return file_history_types_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *HintsKeyWitness) GetTargetHintsConstructionId() uint64 {
+	if x != nil {
+		return x.TargetHintsConstructionId
+	}
+	return 0
+}
+
+func (x *HintsKeyWitness) GetTimestamp() *Timestamp {
+	if x != nil {
+		return x.Timestamp
+	}
+	return nil
+}
+
+func (x *HintsKeyWitness) GetSiblingHash() []byte {
+	if x != nil {
+		return x.SiblingHash
+	}
+	return nil
+}
+
+func (x *HintsKeyWitness) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
+}
+
+func (x *HintsKeyWitness) GetHashAlgorithm() BlockHashAlgorithm {
+	if x != nil {
+		return x.HashAlgorithm
+	}
+	return BlockHashAlgorithm_SHA2_256
+}
+
+// *
+// Durable companion of an adopted provenance link, keyed by its target hinTS
+// construction ID. A missing witness means publication is still pending.
+// Historical links imported from the adoption queue may lack activation_time;
+// an absent activation boundary MUST NOT be replaced with the current time.
+type HintsKeyWitnessRecord struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// * The existing predecessor authorization, retained unchanged.
+	Provenance *HintsKeyProvenance `protobuf:"bytes,1,opt,name=provenance,proto3" json:"provenance,omitempty"`
+	// * The activation boundary; a witness block must start strictly after it.
+	ActivationTime *Timestamp `protobuf:"bytes,2,opt,name=activation_time,json=activationTime,proto3" json:"activation_time,omitempty"`
+	// * The first valid witness accepted in consensus order, if available.
+	Witness *HintsKeyWitness `protobuf:"bytes,3,opt,name=witness,proto3" json:"witness,omitempty"`
+	// *
+	// The nodes whose publications for this generation passed the cheap admission
+	// checks and then failed verification. A node is recorded at most once, and
+	// every later publication from a recorded node is ignored before any native
+	// work, so no node can cost more than one failed verification per generation.
+	RejectedNodeIds []int64 `protobuf:"varint,4,rep,packed,name=rejected_node_ids,json=rejectedNodeIds,proto3" json:"rejected_node_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *HintsKeyWitnessRecord) Reset() {
+	*x = HintsKeyWitnessRecord{}
+	mi := &file_history_types_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HintsKeyWitnessRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HintsKeyWitnessRecord) ProtoMessage() {}
+
+func (x *HintsKeyWitnessRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_history_types_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HintsKeyWitnessRecord.ProtoReflect.Descriptor instead.
+func (*HintsKeyWitnessRecord) Descriptor() ([]byte, []int) {
+	return file_history_types_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *HintsKeyWitnessRecord) GetProvenance() *HintsKeyProvenance {
+	if x != nil {
+		return x.Provenance
+	}
+	return nil
+}
+
+func (x *HintsKeyWitnessRecord) GetActivationTime() *Timestamp {
+	if x != nil {
+		return x.ActivationTime
+	}
+	return nil
+}
+
+func (x *HintsKeyWitnessRecord) GetWitness() *HintsKeyWitness {
+	if x != nil {
+		return x.Witness
+	}
+	return nil
+}
+
+func (x *HintsKeyWitnessRecord) GetRejectedNodeIds() []int64 {
+	if x != nil {
+		return x.RejectedNodeIds
+	}
+	return nil
+}
+
 var File_history_types_proto protoreflect.FileDescriptor
 
 const file_history_types_proto_rawDesc = "" +
 	"\n" +
-	"\x13history_types.proto\x12\"com.hedera.hapi.node.state.history\x1a\x0ftimestamp.proto\x1a\x1dhints_partial_signature.proto\x1a\x1egoogle/protobuf/wrappers.proto\"q\n" +
+	"\x13history_types.proto\x12\"com.hedera.hapi.node.state.history\x1a\x0ftimestamp.proto\x1a\x11basic_types.proto\x1a\x1dhints_partial_signature.proto\x1a\x1egoogle/protobuf/wrappers.proto\"q\n" +
 	"\vProofKeySet\x125\n" +
 	"\radoption_time\x18\x02 \x01(\v2\x10.proto.TimestampR\fadoptionTime\x12\x10\n" +
 	"\x03key\x18\x03 \x01(\fR\x03key\x12\x19\n" +
 	"\bnext_key\x18\x04 \x01(\fR\anextKey\"5\n" +
 	"\bProofKey\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\x04R\x06nodeId\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\fR\x03key\"Q\n" +
+	"\x03key\x18\x02 \x01(\fR\x03key\"B\n" +
+	"\x0fProofNodeWeight\x12\x17\n" +
+	"\anode_id\x18\x01 \x01(\x04R\x06nodeId\x12\x16\n" +
+	"\x06weight\x18\x02 \x01(\x04R\x06weight\"Q\n" +
 	"\aHistory\x12*\n" +
 	"\x11address_book_hash\x18\x01 \x01(\fR\x0faddressBookHash\x12\x1a\n" +
-	"\bmetadata\x18\x02 \x01(\fR\bmetadata\"\x98\x03\n" +
+	"\bmetadata\x18\x02 \x01(\fR\bmetadata\"\xfd\x03\n" +
 	"\fHistoryProof\x12X\n" +
 	"\x11target_proof_keys\x18\x01 \x03(\v2,.com.hedera.hapi.node.state.history.ProofKeyR\x0ftargetProofKeys\x12R\n" +
 	"\x0etarget_history\x18\x02 \x01(\v2+.com.hedera.hapi.node.state.history.HistoryR\rtargetHistory\x12f\n" +
 	"\x14chain_of_trust_proof\x18\x03 \x01(\v25.com.hedera.hapi.node.state.history.ChainOfTrustProofR\x11chainOfTrustProof\x128\n" +
 	"\x18uncompressed_wraps_proof\x18\x04 \x01(\fR\x16uncompressedWrapsProof\x128\n" +
-	"\x18key_provenance_signature\x18\x05 \x01(\fR\x16keyProvenanceSignature\"\xf5\x06\n" +
+	"\x18key_provenance_signature\x18\x05 \x01(\fR\x16keyProvenanceSignature\x12c\n" +
+	"\x13target_node_weights\x18\x06 \x03(\v23.com.hedera.hapi.node.state.history.ProofNodeWeightR\x11targetNodeWeights\"\xab\a\n" +
 	"\x18HistoryProofConstruction\x12'\n" +
 	"\x0fconstruction_id\x18\x01 \x01(\x04R\x0econstructionId\x12,\n" +
 	"\x12source_roster_hash\x18\x02 \x01(\fR\x10sourceRosterHash\x12,\n" +
@@ -1368,7 +1634,8 @@ const file_history_types_proto_rawDesc = "" +
 	"\x0ftarget_metadata\x18\v \x01(\v2\x1b.google.protobuf.BytesValueR\x0etargetMetadata\x12C\n" +
 	"\x15proof_key_cutoff_time\x18\f \x01(\v2\x10.proto.TimestampR\x12proofKeyCutoffTime\x12]\n" +
 	"\x0ekey_provenance\x18\r \x01(\v26.com.hedera.hapi.node.state.history.HintsKeyProvenanceR\rkeyProvenance\x125\n" +
-	"\x17wraps_excluded_node_ids\x18\x0e \x03(\x04R\x14wrapsExcludedNodeIdsB\r\n" +
+	"\x17wraps_excluded_node_ids\x18\x0e \x03(\x04R\x14wrapsExcludedNodeIds\x124\n" +
+	"\x16wraps_protocol_version\x18\x0f \x01(\rR\x14wrapsProtocolVersionB\r\n" +
 	"\vproof_stateJ\x04\b\x03\x10\x04\"\x9e\x01\n" +
 	"\x11WrapsSigningState\x12D\n" +
 	"\x05phase\x18\x01 \x01(\x0e2..com.hedera.hapi.node.state.history.WrapsPhaseR\x05phase\x12C\n" +
@@ -1408,7 +1675,20 @@ const file_history_types_proto_rawDesc = "" +
 	"\x17source_verification_key\x18\x03 \x01(\fR\x15sourceVerificationKey\x126\n" +
 	"\x17target_verification_key\x18\x04 \x01(\fR\x15targetVerificationKey\x12\x1c\n" +
 	"\tsignature\x18\x05 \x01(\fR\tsignature\x126\n" +
-	"\x17history_construction_id\x18\x06 \x01(\x04R\x15historyConstructionId*I\n" +
+	"\x17history_construction_id\x18\x06 \x01(\x04R\x15historyConstructionId\"\x85\x02\n" +
+	"\x0fHintsKeyWitness\x12?\n" +
+	"\x1ctarget_hints_construction_id\x18\x01 \x01(\x04R\x19targetHintsConstructionId\x12.\n" +
+	"\ttimestamp\x18\x02 \x01(\v2\x10.proto.TimestampR\ttimestamp\x12!\n" +
+	"\fsibling_hash\x18\x03 \x01(\fR\vsiblingHash\x12\x1c\n" +
+	"\tsignature\x18\x04 \x01(\fR\tsignature\x12@\n" +
+	"\x0ehash_algorithm\x18\x05 \x01(\x0e2\x19.proto.BlockHashAlgorithmR\rhashAlgorithm\"\xa5\x02\n" +
+	"\x15HintsKeyWitnessRecord\x12V\n" +
+	"\n" +
+	"provenance\x18\x01 \x01(\v26.com.hedera.hapi.node.state.history.HintsKeyProvenanceR\n" +
+	"provenance\x129\n" +
+	"\x0factivation_time\x18\x02 \x01(\v2\x10.proto.TimestampR\x0eactivationTime\x12M\n" +
+	"\awitness\x18\x03 \x01(\v23.com.hedera.hapi.node.state.history.HintsKeyWitnessR\awitness\x12*\n" +
+	"\x11rejected_node_ids\x18\x04 \x03(\x03R\x0frejectedNodeIds*I\n" +
 	"\n" +
 	"WrapsPhase\x12\x06\n" +
 	"\x02R1\x10\x00\x12\x06\n" +
@@ -1431,56 +1711,66 @@ func file_history_types_proto_rawDescGZIP() []byte {
 }
 
 var file_history_types_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_history_types_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_history_types_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_history_types_proto_goTypes = []any{
 	(WrapsPhase)(0),                              // 0: com.hedera.hapi.node.state.history.WrapsPhase
 	(*ProofKeySet)(nil),                          // 1: com.hedera.hapi.node.state.history.ProofKeySet
 	(*ProofKey)(nil),                             // 2: com.hedera.hapi.node.state.history.ProofKey
-	(*History)(nil),                              // 3: com.hedera.hapi.node.state.history.History
-	(*HistoryProof)(nil),                         // 4: com.hedera.hapi.node.state.history.HistoryProof
-	(*HistoryProofConstruction)(nil),             // 5: com.hedera.hapi.node.state.history.HistoryProofConstruction
-	(*WrapsSigningState)(nil),                    // 6: com.hedera.hapi.node.state.history.WrapsSigningState
-	(*ConstructionNodeId)(nil),                   // 7: com.hedera.hapi.node.state.history.ConstructionNodeId
-	(*HistoryProofVote)(nil),                     // 8: com.hedera.hapi.node.state.history.HistoryProofVote
-	(*HistorySignature)(nil),                     // 9: com.hedera.hapi.node.state.history.HistorySignature
-	(*RecordedHistorySignature)(nil),             // 10: com.hedera.hapi.node.state.history.RecordedHistorySignature
-	(*WrapsMessageDetails)(nil),                  // 11: com.hedera.hapi.node.state.history.WrapsMessageDetails
-	(*WrapsMessageHistory)(nil),                  // 12: com.hedera.hapi.node.state.history.WrapsMessageHistory
-	(*ChainOfTrustProof)(nil),                    // 13: com.hedera.hapi.node.state.history.ChainOfTrustProof
-	(*AggregatedNodeSignatures)(nil),             // 14: com.hedera.hapi.node.state.history.AggregatedNodeSignatures
-	(*HintsKeyProvenance)(nil),                   // 15: com.hedera.hapi.node.state.history.HintsKeyProvenance
-	(*Timestamp)(nil),                            // 16: proto.Timestamp
-	(*wrapperspb.BytesValue)(nil),                // 17: google.protobuf.BytesValue
-	(*HintsPartialSignatureTransactionBody)(nil), // 18: com.hedera.hapi.services.auxiliary.hints.HintsPartialSignatureTransactionBody
+	(*ProofNodeWeight)(nil),                      // 3: com.hedera.hapi.node.state.history.ProofNodeWeight
+	(*History)(nil),                              // 4: com.hedera.hapi.node.state.history.History
+	(*HistoryProof)(nil),                         // 5: com.hedera.hapi.node.state.history.HistoryProof
+	(*HistoryProofConstruction)(nil),             // 6: com.hedera.hapi.node.state.history.HistoryProofConstruction
+	(*WrapsSigningState)(nil),                    // 7: com.hedera.hapi.node.state.history.WrapsSigningState
+	(*ConstructionNodeId)(nil),                   // 8: com.hedera.hapi.node.state.history.ConstructionNodeId
+	(*HistoryProofVote)(nil),                     // 9: com.hedera.hapi.node.state.history.HistoryProofVote
+	(*HistorySignature)(nil),                     // 10: com.hedera.hapi.node.state.history.HistorySignature
+	(*RecordedHistorySignature)(nil),             // 11: com.hedera.hapi.node.state.history.RecordedHistorySignature
+	(*WrapsMessageDetails)(nil),                  // 12: com.hedera.hapi.node.state.history.WrapsMessageDetails
+	(*WrapsMessageHistory)(nil),                  // 13: com.hedera.hapi.node.state.history.WrapsMessageHistory
+	(*ChainOfTrustProof)(nil),                    // 14: com.hedera.hapi.node.state.history.ChainOfTrustProof
+	(*AggregatedNodeSignatures)(nil),             // 15: com.hedera.hapi.node.state.history.AggregatedNodeSignatures
+	(*HintsKeyProvenance)(nil),                   // 16: com.hedera.hapi.node.state.history.HintsKeyProvenance
+	(*HintsKeyWitness)(nil),                      // 17: com.hedera.hapi.node.state.history.HintsKeyWitness
+	(*HintsKeyWitnessRecord)(nil),                // 18: com.hedera.hapi.node.state.history.HintsKeyWitnessRecord
+	(*Timestamp)(nil),                            // 19: proto.Timestamp
+	(*wrapperspb.BytesValue)(nil),                // 20: google.protobuf.BytesValue
+	(*HintsPartialSignatureTransactionBody)(nil), // 21: com.hedera.hapi.services.auxiliary.hints.HintsPartialSignatureTransactionBody
+	(BlockHashAlgorithm)(0),                      // 22: proto.BlockHashAlgorithm
 }
 var file_history_types_proto_depIdxs = []int32{
-	16, // 0: com.hedera.hapi.node.state.history.ProofKeySet.adoption_time:type_name -> proto.Timestamp
+	19, // 0: com.hedera.hapi.node.state.history.ProofKeySet.adoption_time:type_name -> proto.Timestamp
 	2,  // 1: com.hedera.hapi.node.state.history.HistoryProof.target_proof_keys:type_name -> com.hedera.hapi.node.state.history.ProofKey
-	3,  // 2: com.hedera.hapi.node.state.history.HistoryProof.target_history:type_name -> com.hedera.hapi.node.state.history.History
-	13, // 3: com.hedera.hapi.node.state.history.HistoryProof.chain_of_trust_proof:type_name -> com.hedera.hapi.node.state.history.ChainOfTrustProof
-	16, // 4: com.hedera.hapi.node.state.history.HistoryProofConstruction.grace_period_end_time:type_name -> proto.Timestamp
-	16, // 5: com.hedera.hapi.node.state.history.HistoryProofConstruction.assembly_start_time:type_name -> proto.Timestamp
-	4,  // 6: com.hedera.hapi.node.state.history.HistoryProofConstruction.target_proof:type_name -> com.hedera.hapi.node.state.history.HistoryProof
-	6,  // 7: com.hedera.hapi.node.state.history.HistoryProofConstruction.wraps_signing_state:type_name -> com.hedera.hapi.node.state.history.WrapsSigningState
-	17, // 8: com.hedera.hapi.node.state.history.HistoryProofConstruction.target_metadata:type_name -> google.protobuf.BytesValue
-	16, // 9: com.hedera.hapi.node.state.history.HistoryProofConstruction.proof_key_cutoff_time:type_name -> proto.Timestamp
-	15, // 10: com.hedera.hapi.node.state.history.HistoryProofConstruction.key_provenance:type_name -> com.hedera.hapi.node.state.history.HintsKeyProvenance
-	0,  // 11: com.hedera.hapi.node.state.history.WrapsSigningState.phase:type_name -> com.hedera.hapi.node.state.history.WrapsPhase
-	16, // 12: com.hedera.hapi.node.state.history.WrapsSigningState.grace_period_end_time:type_name -> proto.Timestamp
-	4,  // 13: com.hedera.hapi.node.state.history.HistoryProofVote.proof:type_name -> com.hedera.hapi.node.state.history.HistoryProof
-	3,  // 14: com.hedera.hapi.node.state.history.HistorySignature.history:type_name -> com.hedera.hapi.node.state.history.History
-	16, // 15: com.hedera.hapi.node.state.history.RecordedHistorySignature.signing_time:type_name -> proto.Timestamp
-	9,  // 16: com.hedera.hapi.node.state.history.RecordedHistorySignature.history_signature:type_name -> com.hedera.hapi.node.state.history.HistorySignature
-	16, // 17: com.hedera.hapi.node.state.history.WrapsMessageDetails.publication_time:type_name -> proto.Timestamp
-	0,  // 18: com.hedera.hapi.node.state.history.WrapsMessageDetails.phase:type_name -> com.hedera.hapi.node.state.history.WrapsPhase
-	18, // 19: com.hedera.hapi.node.state.history.WrapsMessageDetails.hints_partial_signature:type_name -> com.hedera.hapi.services.auxiliary.hints.HintsPartialSignatureTransactionBody
-	11, // 20: com.hedera.hapi.node.state.history.WrapsMessageHistory.messages:type_name -> com.hedera.hapi.node.state.history.WrapsMessageDetails
-	14, // 21: com.hedera.hapi.node.state.history.ChainOfTrustProof.aggregated_node_signatures:type_name -> com.hedera.hapi.node.state.history.AggregatedNodeSignatures
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	4,  // 2: com.hedera.hapi.node.state.history.HistoryProof.target_history:type_name -> com.hedera.hapi.node.state.history.History
+	14, // 3: com.hedera.hapi.node.state.history.HistoryProof.chain_of_trust_proof:type_name -> com.hedera.hapi.node.state.history.ChainOfTrustProof
+	3,  // 4: com.hedera.hapi.node.state.history.HistoryProof.target_node_weights:type_name -> com.hedera.hapi.node.state.history.ProofNodeWeight
+	19, // 5: com.hedera.hapi.node.state.history.HistoryProofConstruction.grace_period_end_time:type_name -> proto.Timestamp
+	19, // 6: com.hedera.hapi.node.state.history.HistoryProofConstruction.assembly_start_time:type_name -> proto.Timestamp
+	5,  // 7: com.hedera.hapi.node.state.history.HistoryProofConstruction.target_proof:type_name -> com.hedera.hapi.node.state.history.HistoryProof
+	7,  // 8: com.hedera.hapi.node.state.history.HistoryProofConstruction.wraps_signing_state:type_name -> com.hedera.hapi.node.state.history.WrapsSigningState
+	20, // 9: com.hedera.hapi.node.state.history.HistoryProofConstruction.target_metadata:type_name -> google.protobuf.BytesValue
+	19, // 10: com.hedera.hapi.node.state.history.HistoryProofConstruction.proof_key_cutoff_time:type_name -> proto.Timestamp
+	16, // 11: com.hedera.hapi.node.state.history.HistoryProofConstruction.key_provenance:type_name -> com.hedera.hapi.node.state.history.HintsKeyProvenance
+	0,  // 12: com.hedera.hapi.node.state.history.WrapsSigningState.phase:type_name -> com.hedera.hapi.node.state.history.WrapsPhase
+	19, // 13: com.hedera.hapi.node.state.history.WrapsSigningState.grace_period_end_time:type_name -> proto.Timestamp
+	5,  // 14: com.hedera.hapi.node.state.history.HistoryProofVote.proof:type_name -> com.hedera.hapi.node.state.history.HistoryProof
+	4,  // 15: com.hedera.hapi.node.state.history.HistorySignature.history:type_name -> com.hedera.hapi.node.state.history.History
+	19, // 16: com.hedera.hapi.node.state.history.RecordedHistorySignature.signing_time:type_name -> proto.Timestamp
+	10, // 17: com.hedera.hapi.node.state.history.RecordedHistorySignature.history_signature:type_name -> com.hedera.hapi.node.state.history.HistorySignature
+	19, // 18: com.hedera.hapi.node.state.history.WrapsMessageDetails.publication_time:type_name -> proto.Timestamp
+	0,  // 19: com.hedera.hapi.node.state.history.WrapsMessageDetails.phase:type_name -> com.hedera.hapi.node.state.history.WrapsPhase
+	21, // 20: com.hedera.hapi.node.state.history.WrapsMessageDetails.hints_partial_signature:type_name -> com.hedera.hapi.services.auxiliary.hints.HintsPartialSignatureTransactionBody
+	12, // 21: com.hedera.hapi.node.state.history.WrapsMessageHistory.messages:type_name -> com.hedera.hapi.node.state.history.WrapsMessageDetails
+	15, // 22: com.hedera.hapi.node.state.history.ChainOfTrustProof.aggregated_node_signatures:type_name -> com.hedera.hapi.node.state.history.AggregatedNodeSignatures
+	19, // 23: com.hedera.hapi.node.state.history.HintsKeyWitness.timestamp:type_name -> proto.Timestamp
+	22, // 24: com.hedera.hapi.node.state.history.HintsKeyWitness.hash_algorithm:type_name -> proto.BlockHashAlgorithm
+	16, // 25: com.hedera.hapi.node.state.history.HintsKeyWitnessRecord.provenance:type_name -> com.hedera.hapi.node.state.history.HintsKeyProvenance
+	19, // 26: com.hedera.hapi.node.state.history.HintsKeyWitnessRecord.activation_time:type_name -> proto.Timestamp
+	17, // 27: com.hedera.hapi.node.state.history.HintsKeyWitnessRecord.witness:type_name -> com.hedera.hapi.node.state.history.HintsKeyWitness
+	28, // [28:28] is the sub-list for method output_type
+	28, // [28:28] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_history_types_proto_init() }
@@ -1489,19 +1779,20 @@ func file_history_types_proto_init() {
 		return
 	}
 	file_timestamp_proto_init()
+	file_basic_types_proto_init()
 	file_hints_partial_signature_proto_init()
-	file_history_types_proto_msgTypes[4].OneofWrappers = []any{
+	file_history_types_proto_msgTypes[5].OneofWrappers = []any{
 		(*HistoryProofConstruction_GracePeriodEndTime)(nil),
 		(*HistoryProofConstruction_AssemblyStartTime)(nil),
 		(*HistoryProofConstruction_TargetProof)(nil),
 		(*HistoryProofConstruction_FailureReason)(nil),
 		(*HistoryProofConstruction_WrapsSigningState)(nil),
 	}
-	file_history_types_proto_msgTypes[7].OneofWrappers = []any{
+	file_history_types_proto_msgTypes[8].OneofWrappers = []any{
 		(*HistoryProofVote_Proof)(nil),
 		(*HistoryProofVote_CongruentNodeId)(nil),
 	}
-	file_history_types_proto_msgTypes[12].OneofWrappers = []any{
+	file_history_types_proto_msgTypes[13].OneofWrappers = []any{
 		(*ChainOfTrustProof_AggregatedNodeSignatures)(nil),
 		(*ChainOfTrustProof_WrapsProof)(nil),
 	}
@@ -1511,7 +1802,7 @@ func file_history_types_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_history_types_proto_rawDesc), len(file_history_types_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   15,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

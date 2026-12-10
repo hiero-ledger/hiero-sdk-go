@@ -12,20 +12,20 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestUnitClprCloseChannelTransactionSignedRoundTrip(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionSignedRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	channelID := clprHex(t, clprVectorChannelID)
 	commitment := clprHex(t, clprOwnershipVectors[0].channelCommitment)
 
 	for _, withCommitment := range []bool{false, true} {
-		tx := NewClprCloseChannelTransaction().SetChannelID(channelID)
+		tx := NewClprDeleteChannelTransaction().SetChannelID(channelID)
 		if withCommitment {
 			tx.SetOwnershipCommitment(commitment)
 		}
 		clprOffline(t, tx.Transaction)
 
-		decoded := clprAssertSignedRoundTrip(t, tx).(ClprCloseChannelTransaction)
+		decoded := clprAssertSignedRoundTrip(t, tx).(ClprDeleteChannelTransaction)
 		assert.Equal(t, channelID, decoded.GetChannelID())
 		if withCommitment {
 			assert.Equal(t, commitment, decoded.GetOwnershipCommitment())
@@ -35,42 +35,42 @@ func TestUnitClprCloseChannelTransactionSignedRoundTrip(t *testing.T) {
 	}
 }
 
-func TestUnitClprCloseChannelTransactionOmitsUnsetCommitment(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionOmitsUnsetCommitment(t *testing.T) {
 	t.Parallel()
 
-	tx := NewClprCloseChannelTransaction().SetChannelID(clprBytes(32, 1))
+	tx := NewClprDeleteChannelTransaction().SetChannelID(clprBytes(32, 1))
 	clprOffline(t, tx.Transaction)
 	_, err := tx.Freeze()
 	require.NoError(t, err)
 
-	body := tx.build().GetClprCloseChannel()
+	body := tx.build().GetClprDeleteChannel()
 	assert.Nil(t, body.GetOwnershipCommitment())
 }
 
-func TestUnitClprCloseChannelTransactionUnsignedRoundTrip(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionUnsignedRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	decoded, err := TransactionFromBytes(clprUnsignedBytes(t, &services.TransactionBody{
-		Data: &services.TransactionBody_ClprCloseChannel{
-			ClprCloseChannel: &services.ClprCloseChannelTransactionBody{OwnershipCommitment: clprBytes(32, 2)},
+		Data: &services.TransactionBody_ClprDeleteChannel{
+			ClprDeleteChannel: &services.ClprDeleteChannelTransactionBody{OwnershipCommitment: clprBytes(32, 2)},
 		},
 	}))
 	require.NoError(t, err)
-	result := decoded.(ClprCloseChannelTransaction)
+	result := decoded.(ClprDeleteChannelTransaction)
 	assert.False(t, result.IsFrozen())
 	assert.Nil(t, result.GetChannelID())
 	assert.Equal(t, clprBytes(32, 2), result.GetOwnershipCommitment())
 }
 
-func TestUnitClprCloseChannelTransactionRequiredFields(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionRequiredFields(t *testing.T) {
 	t.Parallel()
 
-	tx := NewClprCloseChannelTransaction().SetOwnershipCommitment(clprBytes(32, 2))
+	tx := NewClprDeleteChannelTransaction().SetOwnershipCommitment(clprBytes(32, 2))
 	clprOffline(t, tx.Transaction)
 
 	_, err := tx.Freeze()
 	assert.ErrorIs(t, err, errClprFieldNotSet)
-	assert.EqualError(t, err, "ClprCloseChannelTransaction: 'channelID' must be explicitly set before freezing or executing")
+	assert.EqualError(t, err, "ClprDeleteChannelTransaction: 'channelID' must be explicitly set before freezing or executing")
 	assert.False(t, tx.IsFrozen())
 
 	tx.SetChannelID(clprBytes(32, 1))
@@ -78,20 +78,20 @@ func TestUnitClprCloseChannelTransactionRequiredFields(t *testing.T) {
 	assert.NoError(t, err)
 
 	clprAssertFrozenRejected(t, &services.TransactionBody{
-		Data: &services.TransactionBody_ClprCloseChannel{ClprCloseChannel: &services.ClprCloseChannelTransactionBody{}},
+		Data: &services.TransactionBody_ClprDeleteChannel{ClprDeleteChannel: &services.ClprDeleteChannelTransactionBody{}},
 	}, "channelID")
 }
 
-func TestUnitClprCloseChannelTransactionRejectsBadLengths(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionRejectsBadLengths(t *testing.T) {
 	t.Parallel()
 
 	for _, length := range []int{0, 31, 33} {
-		tx := NewClprCloseChannelTransaction().SetChannelID(clprBytes(length, 1))
+		tx := NewClprDeleteChannelTransaction().SetChannelID(clprBytes(length, 1))
 		clprOffline(t, tx.Transaction)
 		_, err := tx.Freeze()
 		assert.ErrorContains(t, err, "channelID must be exactly 32 bytes")
 
-		tx = NewClprCloseChannelTransaction().SetChannelID(clprBytes(32, 1)).SetOwnershipCommitment(clprBytes(length, 1))
+		tx = NewClprDeleteChannelTransaction().SetChannelID(clprBytes(32, 1)).SetOwnershipCommitment(clprBytes(length, 1))
 		clprOffline(t, tx.Transaction)
 		_, err = tx.Freeze()
 		assert.ErrorContains(t, err, "ownershipCommitment must be exactly 32 bytes")
@@ -99,12 +99,12 @@ func TestUnitClprCloseChannelTransactionRejectsBadLengths(t *testing.T) {
 	}
 }
 
-func TestUnitClprCloseChannelTransactionCopiesBytes(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionCopiesBytes(t *testing.T) {
 	t.Parallel()
 
 	channelID := clprBytes(32, 1)
 	commitment := clprBytes(32, 2)
-	tx := NewClprCloseChannelTransaction().SetChannelID(channelID).SetOwnershipCommitment(commitment)
+	tx := NewClprDeleteChannelTransaction().SetChannelID(channelID).SetOwnershipCommitment(commitment)
 
 	for _, bytes := range [][]byte{channelID, commitment, tx.GetChannelID(), tx.GetOwnershipCommitment()} {
 		bytes[0] = 255
@@ -114,11 +114,11 @@ func TestUnitClprCloseChannelTransactionCopiesBytes(t *testing.T) {
 	assert.Equal(t, clprBytes(32, 2), tx.GetOwnershipCommitment())
 }
 
-func TestUnitClprCloseChannelTransactionFrozenSettersKeepState(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionFrozenSettersKeepState(t *testing.T) {
 	t.Parallel()
 
 	key := clprOwnershipVectors[1].key(t)
-	tx := NewClprCloseChannelTransaction().SetChannelID(clprBytes(32, 1)).SetOwnershipCommitment(clprBytes(32, 2))
+	tx := NewClprDeleteChannelTransaction().SetChannelID(clprBytes(32, 1)).SetOwnershipCommitment(clprBytes(32, 2))
 	clprOffline(t, tx.Transaction)
 	_, err := tx.Freeze()
 	require.NoError(t, err)
@@ -136,9 +136,9 @@ func TestUnitClprCloseChannelTransactionFrozenSettersKeepState(t *testing.T) {
 	assert.True(t, key.PublicKey().VerifyTransaction(tx))
 }
 
-func TestUnitClprCloseChannelTransactionCannotSchedule(t *testing.T) {
+func TestUnitClprDeleteChannelTransactionCannotSchedule(t *testing.T) {
 	t.Parallel()
 
-	_, err := NewClprCloseChannelTransaction().SetChannelID(clprBytes(32, 1)).Schedule()
-	assert.EqualError(t, err, "cannot schedule `ClprCloseChannelTransaction`")
+	_, err := NewClprDeleteChannelTransaction().SetChannelID(clprBytes(32, 1)).Schedule()
+	assert.EqualError(t, err, "cannot schedule `ClprDeleteChannelTransaction`")
 }
