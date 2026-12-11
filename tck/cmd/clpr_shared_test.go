@@ -14,7 +14,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -195,7 +194,16 @@ func readClprFixture(t *testing.T, name string, into any) {
 	if root == "" {
 		t.Skip("set CLPR_TCK_FIXTURES to the shared TCK test/fixtures/clpr directory")
 	}
-	data, err := os.ReadFile(filepath.Join(root, name))
+	fixtureDir, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := fixtureDir.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	data, err := fixtureDir.ReadFile(name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -417,7 +425,7 @@ func checkClprPayment(t *testing.T, payment *services.Transaction, expected clpr
 				t.Fatal(err)
 			}
 			pairs := signatures.GetSigPair()
-			if len(pairs) != 1 || !key.PublicKey().Verify(bodyBytes, pairs[0].GetEd25519()) {
+			if len(pairs) != 1 || !key.PublicKey().VerifySignedMessage(bodyBytes, pairs[0].GetEd25519()) {
 				t.Fatal("payment is missing a valid operator signature")
 			}
 		}
