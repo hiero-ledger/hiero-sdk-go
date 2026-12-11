@@ -372,6 +372,24 @@ func TransactionFromBytes(data []byte) (TransactionInterface, error) { // nolint
 		childTx = _BatchTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*BatchTransaction](baseTx), first)
 	case *services.TransactionBody_HookStore:
 		childTx = _HookStoreTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*HookStoreTransaction](baseTx), first)
+	case *services.TransactionBody_ClprCreateChannel:
+		childTx = _ClprCreateChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCreateChannelTransaction](baseTx), first)
+	case *services.TransactionBody_ClprDeleteChannel:
+		childTx = _ClprDeleteChannelTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeleteChannelTransaction](baseTx), first)
+	case *services.TransactionBody_ClprCreateConnector:
+		childTx = _ClprCreateConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprCreateConnectorTransaction](baseTx), first)
+	case *services.TransactionBody_ClprDeleteConnector:
+		childTx = _ClprDeleteConnectorTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprDeleteConnectorTransaction](baseTx), first)
+	case *services.TransactionBody_ClprSubmitBundle:
+		childTx = _ClprSubmitBundleTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprSubmitBundleTransaction](baseTx), first)
+	case *services.TransactionBody_ClprUpdateLedgerConfiguration:
+		childTx = _ClprUpdateLedgerConfigurationTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*ClprUpdateLedgerConfigurationTransaction](baseTx), first)
+	case *services.TransactionBody_ClprEndpointPublication:
+		return nil, fmt.Errorf("TransactionFromBytes does not support clpr_endpoint_publication: %w", errClprBodyUnsupported)
+	case *services.TransactionBody_ClprMaintenance:
+		return nil, fmt.Errorf("TransactionFromBytes does not support clpr_maintenance: %w", errClprBodyUnsupported)
+	case *services.TransactionBody_ClprEvictPeerEndpoint:
+		return nil, fmt.Errorf("TransactionFromBytes does not support clprEvictPeerEndpoint: %w", errClprBodyUnsupported)
 	default:
 		return nil, errFailedToDeserializeBytes
 	}
@@ -1704,6 +1722,12 @@ func (tx *Transaction[T]) regenerateID(client *Client) bool {
 	return false
 }
 
+// _FrozenExecuteValidator is implemented by transactions whose fields must be re-validated before
+// executing already frozen bytes, such as a decoded HIP-1535 CLPR transaction.
+type _FrozenExecuteValidator interface {
+	validateFrozenExecute() error
+}
+
 func (tx *Transaction[T]) Execute(client *Client) (TransactionResponse, error) {
 	if client == nil {
 		return TransactionResponse{}, errNoClientProvided
@@ -1720,6 +1744,10 @@ func (tx *Transaction[T]) Execute(client *Client) (TransactionResponse, error) {
 	if !tx.IsFrozen() {
 		_, err := tx.FreezeWith(client)
 		if err != nil {
+			return TransactionResponse{}, err
+		}
+	} else if validator, ok := any(tx.childTransaction).(_FrozenExecuteValidator); ok {
+		if err := validator.validateFrozenExecute(); err != nil {
 			return TransactionResponse{}, err
 		}
 	}
@@ -2114,6 +2142,10 @@ func castFromBaseToConcreteTransaction[T TransactionInterface](baseTx Transactio
 }
 
 func setTransactionFields(body *services.TransactionBody, baseTx *Transaction[TransactionInterface]) error {
+	if _ClprHasLegacyBody(body) {
+		return fmt.Errorf("TransactionFromBytes does not support removed two-step CLPR transactions: %w", errClprBodyUnsupported)
+	}
+
 	var transactionID TransactionID
 	var nodeAccountID AccountID
 
