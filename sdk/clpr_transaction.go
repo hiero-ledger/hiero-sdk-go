@@ -98,7 +98,7 @@ func _ClprCopyAccountID(id *AccountID) *AccountID {
 		accountID.AliasEvmAddress = &evmAddress
 	}
 	if id.AliasKey != nil {
-		aliasKey := *id.AliasKey
+		aliasKey := _ClprCopyPublicKey(*id.AliasKey)
 		accountID.AliasKey = &aliasKey
 	}
 
@@ -115,12 +115,35 @@ func _ClprCopyContractID(id *ContractID) *ContractID {
 	return &contractID
 }
 
-// _ClprCopyKey copies the mutable parts of a key without changing its type.
+// Ed25519 public key bytes can alias the caller's private key or be mutated via BytesRaw.
+func _ClprCopyPublicKey(key PublicKey) PublicKey {
+	if key.ed25519PublicKey != nil {
+		key.ed25519PublicKey = &_Ed25519PublicKey{keyData: slices.Clone(key.ed25519PublicKey.keyData)}
+	}
+	return key
+}
+
+// _ClprCopyKey snapshots the signing policy and retains only public key material.
 func _ClprCopyKey(key Key) Key {
 	switch k := key.(type) {
+	case PrivateKey:
+		return _ClprCopyPublicKey(k.PublicKey())
+	case *PrivateKey:
+		if k == nil {
+			return nil
+		}
+		return _ClprCopyPublicKey(k.PublicKey())
+	case *PublicKey:
+		if k == nil {
+			return nil
+		}
+		return _ClprCopyPublicKey(*k)
 	case ContractID:
 		return *_ClprCopyContractID(&k)
 	case *ContractID:
+		if k == nil {
+			return nil
+		}
 		return _ClprCopyContractID(k)
 	case DelegatableContractID:
 		k.EvmAddress = _ClprCopyBytes(k.EvmAddress)
@@ -133,12 +156,18 @@ func _ClprCopyKey(key Key) Key {
 		copied.EvmAddress = _ClprCopyBytes(k.EvmAddress)
 		return &copied
 	case KeyList:
-		return *_ClprCopyKeyList(&k)
+		if copied := _ClprCopyKeyList(&k); copied != nil {
+			return *copied
+		}
 	case *KeyList:
-		return _ClprCopyKeyList(k)
+		if copied := _ClprCopyKeyList(k); copied != nil {
+			return copied
+		}
+	case PublicKey:
+		return _ClprCopyPublicKey(k)
 	}
 
-	return key
+	return nil
 }
 
 func _ClprCopyKeyList(list *KeyList) *KeyList {
@@ -149,6 +178,9 @@ func _ClprCopyKeyList(list *KeyList) *KeyList {
 	keys := make([]Key, len(list.keys))
 	for i, key := range list.keys {
 		keys[i] = _ClprCopyKey(key)
+		if _ClprKeyIsEmpty(keys[i]) {
+			return nil
+		}
 	}
 
 	return &KeyList{keys: keys, threshold: list.threshold}

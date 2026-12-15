@@ -32,13 +32,13 @@ type clprTestVector struct {
 
 var clprOwnershipVectors = []clprTestVector{
 	{
-		name: "ECDSA_SECP256K1", parseKey: PrivateKeyFromStringECDSA,
+		name: "ECDSA-secp256k1", parseKey: PrivateKeyFromStringECDSA,
 		privateKey:        "0000000000000000000000000000000000000000000000000000000000000001",
 		connectorID:       "532a8331032028874f4d7fa1953636f8b076876c493606f93a86d8880058b4a6",
 		channelCommitment: "f476ca287a171dd8aa94165fb27fadee1fc61f051840382aed326e1fd41d41b3",
 	},
 	{
-		name: "ED25519", parseKey: PrivateKeyFromStringEd25519,
+		name: "Ed25519", parseKey: PrivateKeyFromStringEd25519,
 		privateKey: "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
 	},
 }

@@ -73,6 +73,8 @@ func TestUnitClprCreateConnectorSignedRoundTrip(t *testing.T) {
 			assert.Equal(t, salt, decoded.GetSalt())
 			assert.Equal(t, key.String(), decoded.GetIdentityKey().String())
 			assert.Equal(t, uint64(math.MaxInt64), decoded.GetLockedStakeTinybars())
+			decoded.lockedStake = math.MaxUint64
+			require.ErrorContains(t, decoded.validateFrozenExecute(), "lockedStake")
 		})
 	}
 }
@@ -136,4 +138,43 @@ func TestUnitClprConnectorCopiesNestedAdminKeys(t *testing.T) {
 	storedKeys := stored.GetKeys()[0].(*KeyList).GetKeys()
 	assert.Equal(t, clprBytes(20, 1), storedKeys[0].(ContractID).EvmAddress)
 	assert.Equal(t, clprBytes(20, 2), storedKeys[1].(*DelegatableContractID).EvmAddress)
+}
+
+func TestUnitClprConnectorRetainsOnlyPublicKeys(t *testing.T) {
+	t.Parallel()
+	for _, vector := range clprOwnershipVectors {
+		private := vector.key(t)
+		public := private.PublicKey()
+		tx := NewClprCreateConnectorTransaction().SetAdminKey(private)
+		require.IsType(t, PublicKey{}, tx.GetAdminKey())
+		admin := KeyListWithThreshold(1).Add(NewKeyList().Add(&private).Add(&public))
+		tx.SetAdminKey(admin)
+		public = PublicKey{}
+		keys := tx.GetAdminKey().(*KeyList).GetKeys()[0].(*KeyList).GetKeys()
+		for _, key := range keys {
+			require.IsType(t, PublicKey{}, key)
+			assert.Equal(t, private.PublicKey().String(), key.String())
+		}
+	}
+}
+
+func TestUnitClprConnectorRejectsNilAdminKeys(t *testing.T) {
+	t.Parallel()
+	for _, key := range []Key{(*PrivateKey)(nil), (*PublicKey)(nil), (*KeyList)(nil), (*ContractID)(nil), (*DelegatableContractID)(nil), NewKeyList().Add(nil)} {
+		tx := NewClprCreateConnectorTransaction().SetAdminKey(key)
+		assert.Nil(t, tx.GetAdminKey())
+		assert.ErrorIs(t, tx.fieldErrors["adminKey"], errClprAdminKeyInvalid)
+	}
+}
+
+func TestUnitClprConnectorCopiesEd25519Bytes(t *testing.T) {
+	t.Parallel()
+	key := clprOwnershipVectors[1].key(t).PublicKey()
+	expected := key.String()
+	tx := NewClprCreateConnectorTransaction().SetAdminKey(key).SetIdentityKey(key)
+	key.BytesRaw()[0] ^= 1
+	tx.GetIdentityKey().BytesRaw()[1] ^= 1
+	tx.GetAdminKey().(PublicKey).BytesRaw()[2] ^= 1
+	assert.Equal(t, expected, tx.GetIdentityKey().String())
+	assert.Equal(t, expected, tx.GetAdminKey().String())
 }

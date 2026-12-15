@@ -134,13 +134,14 @@ func (tx *ClprCreateConnectorTransaction) GetConnectorContract() ContractID {
 // An empty key is not stored; the previous value is kept and freezing fails.
 func (tx *ClprCreateConnectorTransaction) SetAdminKey(adminKey Key) *ClprCreateConnectorTransaction {
 	var err error
+	adminKey = _ClprCopyKey(adminKey)
 	if _ClprKeyIsEmpty(adminKey) {
 		err = errClprAdminKeyInvalid
 	}
 	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("adminKey", err) {
 		return tx
 	}
-	tx.adminKey = _ClprCopyKey(adminKey)
+	tx.adminKey = adminKey
 	return tx
 }
 
@@ -188,13 +189,13 @@ func (tx *ClprCreateConnectorTransaction) SetIdentityKey(key PublicKey) *ClprCre
 	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("identityKey", err) {
 		return tx
 	}
-	tx.identityKey = key
+	tx.identityKey = _ClprCopyPublicKey(key)
 	return tx
 }
 
 // GetIdentityKey returns the public key authorizing creation.
 func (tx *ClprCreateConnectorTransaction) GetIdentityKey() PublicKey {
-	return tx.identityKey
+	return _ClprCopyPublicKey(tx.identityKey)
 }
 
 // ----------- Overridden functions ----------------
@@ -238,6 +239,9 @@ func (tx ClprCreateConnectorTransaction) validateTransactionFields() error {
 	}
 	if err := tx.fieldErrors["lockedStake"]; err != nil {
 		return fmt.Errorf("%s: %w", tx.getName(), err)
+	}
+	if tx.lockedStake > math.MaxInt64 {
+		return fmt.Errorf("%s: lockedStake exceeds the signed tinybar range", tx.getName())
 	}
 	expectedID, err := ComputeClprConnectorID(tx.identityKey, tx.salt)
 	if err != nil {
