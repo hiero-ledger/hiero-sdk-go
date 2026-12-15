@@ -38,8 +38,8 @@ Manifest recovery uses the recovery proof and a bundle submission with
 
 To read existing records, use `NewMirrorNodeClprChannelQuery().SetChannelID(id)`
 or `NewMirrorNodeClprConnectorQuery().SetChannelID(id).SetConnectorID(connectorID)`
-and call `Execute(client)`. The Connector lookup returns active rows. If a Mirror server rejects the draft
-filter syntax with HTTP 400, the SDK retries once by bare ID and checks the
-Connector's deletion flag. An empty successful collection yields a CLPR
+and call `Execute(client)`. Both lookups use bare 0x-prefixed IDs. The Connector
+lookup treats a row with `deleted: true` as `CLPR_CONNECTOR_NOT_FOUND`.
+An empty successful collection yields a CLPR
 not-found status while the record is absent or awaiting ingestion. An HTTP
 404 indicates an HTTP error.

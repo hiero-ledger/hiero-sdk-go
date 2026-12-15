@@ -96,12 +96,12 @@ Need help? Reach out to the team! 💬👨‍💻
 
 Happy coding! 💻✨
 
-## CLPR draft contract fixtures
+## CLPR contract fixtures
 
 Run the CLPR proof-query and Mirror lookup cases against the checked-out
 Go TCK adapter. Point `CLPR_TCK_FIXTURES` to `test/fixtures/clpr` from
 [Hiero SDK TCK #924](https://github.com/hiero-ledger/hiero-sdk-tck/pull/924)
-at `089a43e7aca6476ec7f4185326ca0c00b63930f2`.
+at `9d13c04afab3853fd411327d1e9d8ee154cea997`.
 
 ```sh
 CLPR_TCK_FIXTURES=/absolute/path/to/test/fixtures/clpr go test -race -v ./...

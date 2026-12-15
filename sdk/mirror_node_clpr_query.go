@@ -86,7 +86,7 @@ func (q *MirrorNodeClprChannelQuery) Execute(client *Client) (MirrorNodeClprChan
 	}
 	id := "0x" + hex.EncodeToString(q.channelID)
 	path := "/clpr/channels?channel.id="
-	row, err := mirrorNodeClprRow[clprChannelJSON](client, path+"eq:"+id, path+id, "channels", CLPR_CHANNEL_NOT_FOUND)
+	row, err := mirrorNodeClprRow[clprChannelJSON](client, path+id, "channels", CLPR_CHANNEL_NOT_FOUND)
 	if err != nil {
 		return MirrorNodeClprChannel{}, err
 	}
@@ -161,7 +161,7 @@ func (q *MirrorNodeClprConnectorQuery) Execute(client *Client) (MirrorNodeClprCo
 	}
 	id := "0x" + hex.EncodeToString(q.connectorID)
 	path := "/clpr/channels/0x" + hex.EncodeToString(q.channelID) + "/connectors?connector.id="
-	row, err := mirrorNodeClprRow[clprConnectorJSON](client, path+"eq:"+id+"&status=eq:ACTIVE", path+id,
+	row, err := mirrorNodeClprRow[clprConnectorJSON](client, path+id,
 		"connectors", CLPR_CONNECTOR_NOT_FOUND)
 	if err != nil {
 		return MirrorNodeClprConnector{}, err
@@ -206,21 +206,17 @@ func (q *MirrorNodeClprConnectorQuery) Execute(client *Client) (MirrorNodeClprCo
 	}, nil
 }
 
-func mirrorNodeClprRow[T any](client *Client, target, fallback, field string, notFound Status) (*T, error) {
+func mirrorNodeClprRow[T any](client *Client, target, field string, notFound Status) (*T, error) {
 	if client == nil {
 		return nil, errNoClientProvided
 	}
-	resp, err := mirrorNodeClprResponse(client, target)
+	path, err := newMirrorNodeRestPath(target)
 	if err != nil {
 		return nil, err
 	}
-	// The draft TCK qualifies IDs with eq:. Newer Mirror controllers accept bare IDs
-	// and expose Connector deletion in the row. Retry once when the draft parameters are rejected.
-	if resp.statusCode == http.StatusBadRequest {
-		resp, err = mirrorNodeClprResponse(client, fallback)
-		if err != nil {
-			return nil, err
-		}
+	resp, err := mirrorNodeGetResponse(client, path)
+	if err != nil {
+		return nil, err
 	}
 	if resp.statusCode != http.StatusOK {
 		return nil, mirrorNodeStatusError(resp)
@@ -247,14 +243,6 @@ func mirrorNodeClprRow[T any](client *Client, target, fallback, field string, no
 	default:
 		return rows[0], nil
 	}
-}
-
-func mirrorNodeClprResponse(client *Client, target string) (HttpResponse, error) {
-	path, err := newMirrorNodeRestPath(target)
-	if err != nil {
-		return HttpResponse{}, err
-	}
-	return mirrorNodeGetResponse(client, path)
 }
 
 type clprChannelJSON struct {
