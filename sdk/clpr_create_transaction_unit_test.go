@@ -111,3 +111,29 @@ func TestUnitClprSubmitBundleManifestRecoveryRoundTrip(t *testing.T) {
 		assert.Equal(t, version, decodedVersion)
 	}
 }
+
+func TestUnitClprConnectorCopiesNestedAdminKeys(t *testing.T) {
+	t.Parallel()
+	contract := ContractID{EvmAddress: clprBytes(20, 1)}
+	delegate := &DelegatableContractID{EvmAddress: clprBytes(20, 2)}
+	nested := NewKeyList().Add(contract).Add(delegate)
+	admin := KeyListWithThreshold(1).Add(nested)
+	tx := NewClprCreateConnectorTransaction().SetAdminKey(admin)
+
+	// Mutating the supplied keys and the getter result must leave the signing policy intact.
+	contract.EvmAddress[0] = 3
+	delegate.EvmAddress[0] = 4
+	admin.SetThreshold(2)
+	copyOfAdmin := tx.GetAdminKey().(*KeyList)
+	copyOfAdmin.SetThreshold(3)
+	keys := copyOfAdmin.GetKeys()[0].(*KeyList).GetKeys()
+	keys[0].(ContractID).EvmAddress[1] = 5
+	keys[1].(*DelegatableContractID).EvmAddress[1] = 6
+	keys[0] = nil
+
+	stored := tx.GetAdminKey().(*KeyList)
+	assert.Equal(t, 1, stored.GetThreshold())
+	storedKeys := stored.GetKeys()[0].(*KeyList).GetKeys()
+	assert.Equal(t, clprBytes(20, 1), storedKeys[0].(ContractID).EvmAddress)
+	assert.Equal(t, clprBytes(20, 2), storedKeys[1].(*DelegatableContractID).EvmAddress)
+}
