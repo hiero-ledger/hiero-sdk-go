@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("usage: clpr ledger-configuration|endpoint-manifest|create-channel|create-connector|delete-connector|delete-channel")
+		log.Fatal("usage: clpr ledger-configuration|endpoint-manifest|create-channel|create-connector|send-message|queue|delete-connector|delete-channel")
 	}
 	if err := run(os.Args[1]); err != nil {
 		log.Fatal(err)
@@ -58,6 +58,29 @@ func run(action string) error {
 			SetLockedStake(hiero.HbarFromTinybar(must(strconv.ParseInt(requiredEnv("CLPR_LOCKED_STAKE_TINYBARS"), 10, 64))))
 		execute(client, tx, identity)
 		fmt.Printf("connector ID %x\n", connectorID)
+	case "send-message", "queue":
+		// The registered ClprSystemContract wrapper forwards to the CLPR precompile.
+		wrapper := must(hiero.ContractIDFromString(requiredEnv("CLPR_CONNECTOR_CONTRACT")))
+		gas := must(strconv.ParseUint(requiredEnv("CLPR_GAS"), 10, 64))
+		if gas == 0 {
+			return errors.New("CLPR_GAS must be positive")
+		}
+		params := hiero.NewContractFunctionParameters().AddBytes32(idEnv("CLPR_CHANNEL_ID"))
+		if action == "send-message" {
+			params.AddBytes32(idEnv("CLPR_CONNECTOR_ID")).
+				AddBytes(bytesEnv("CLPR_TARGET_APPLICATION")).
+				AddBytes(bytesEnv("CLPR_MESSAGE_DATA"))
+			// sendMessage is non-payable. Gas is billed separately.
+			execute(client, hiero.NewContractExecuteTransaction().
+				SetContractID(wrapper).SetGas(gas).SetFunction("sendMessage", params))
+			break
+		}
+		result := must(hiero.NewContractCallQuery().
+			SetContractID(wrapper).SetGas(gas).SetFunction("getChannelQueueState", params).Execute(client))
+		if len(result.ContractCallResult) != 64 {
+			return errors.New("expected two queue counters from ClprSystemContract")
+		}
+		fmt.Printf("received %d, acknowledged %d\n", result.GetUint64(0), result.GetUint64(1))
 	case "delete-connector":
 		admin := must(hiero.PrivateKeyFromString(requiredEnv("CLPR_CONNECTOR_ADMIN_SIGNER")))
 		recipient := must(hiero.PrivateKeyFromString(requiredEnv("CLPR_STAKE_RECIPIENT_KEY")))
@@ -92,6 +115,14 @@ func execute(client *hiero.Client, tx hiero.TransactionInterface, signers ...hie
 	submitted := must(hiero.TransactionExecute(tx, client))
 	receipt := must(submitted.GetReceipt(client))
 	fmt.Printf("transaction %s, status %s\n", submitted.TransactionID, receipt.Status)
+}
+
+func idEnv(name string) [32]byte {
+	value := bytesEnv(name)
+	if len(value) != 32 {
+		log.Fatalf("%s must be exactly 32 bytes", name)
+	}
+	return [32]byte(value)
 }
 
 func bytesEnv(name string) []byte {
