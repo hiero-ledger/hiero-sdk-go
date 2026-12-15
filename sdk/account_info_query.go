@@ -76,7 +76,7 @@ func (q *AccountInfoQuery) SetQueryPayment(queryPayment Hbar) *AccountInfoQuery 
 
 // SetMaxQueryPayment sets the maximum payment allowable for this query.
 func (q *AccountInfoQuery) SetMaxQueryPayment(queryMaxPayment Hbar) *AccountInfoQuery {
-	q.maxQueryPayment = queryMaxPayment
+	q.Query.SetMaxQueryPayment(queryMaxPayment)
 	return q
 }
 
