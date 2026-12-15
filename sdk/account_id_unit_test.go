@@ -465,3 +465,86 @@ func TestUnitAccountIDFromStringAliasWithEmptyECDSAKey(t *testing.T) {
 	_, err := AccountIDFromString("0.0." + der)
 	require.Error(t, err)
 }
+
+func TestUnitAccountIDEqualsWithAliasEvmAddress(t *testing.T) {
+	t.Parallel()
+
+	first, err := AccountIDFromEvmAddress(0, 0, "0011223344556677889900112233445566778899")
+	require.NoError(t, err)
+	second, err := AccountIDFromEvmAddress(0, 0, "1111223344556677889900112233445566778899")
+	require.NoError(t, err)
+
+	// Two different EVM-address aliases are two different accounts.
+	assert.False(t, first.Equals(second))
+	assert.False(t, second.Equals(first))
+
+	// The same address held in a different slice is still the same account.
+	sameBytes := append([]byte(nil), *first.AliasEvmAddress...)
+	same := AccountID{AliasEvmAddress: &sameBytes}
+	assert.True(t, first.Equals(same))
+	assert.True(t, same.Equals(first))
+
+	// Shard and realm still take part in the comparison.
+	otherRealm, err := AccountIDFromEvmAddress(0, 1, "0011223344556677889900112233445566778899")
+	require.NoError(t, err)
+	assert.False(t, first.Equals(otherRealm))
+}
+
+func TestUnitAccountIDEqualsAliasAgainstOtherForms(t *testing.T) {
+	t.Parallel()
+
+	ed25519Key, err := GeneratePrivateKey()
+	require.NoError(t, err)
+	otherEd25519Key, err := GeneratePrivateKey()
+	require.NoError(t, err)
+	ecdsaKey, err := PrivateKeyGenerateEcdsa()
+	require.NoError(t, err)
+
+	evmAlias, err := AccountIDFromEvmAddress(0, 0, "0011223344556677889900112233445566778899")
+	require.NoError(t, err)
+	keyAlias := *ed25519Key.ToAccountID(0, 0)
+	otherKeyAlias := *otherEd25519Key.ToAccountID(0, 0)
+	ecdsaKeyAlias := *ecdsaKey.ToAccountID(0, 0)
+	ecdsaEvmAlias, err := AccountIDFromEvmAddress(0, 0, ecdsaKey.PublicKey().ToEvmAddress())
+	require.NoError(t, err)
+
+	zero := AccountID{Shard: 0, Realm: 0, Account: 0}
+
+	// An aliased ID is not the zero account, in either direction.
+	for _, aliased := range []AccountID{evmAlias, keyAlias, ecdsaKeyAlias, ecdsaEvmAlias} {
+		assert.False(t, aliased.Equals(zero))
+		assert.False(t, zero.Equals(aliased))
+	}
+
+	// The two alias forms are never interchangeable, even when one is derived from the other.
+	assert.False(t, keyAlias.Equals(ecdsaEvmAlias))
+	assert.False(t, ecdsaEvmAlias.Equals(keyAlias))
+	assert.False(t, ecdsaKeyAlias.Equals(ecdsaEvmAlias))
+	assert.False(t, ecdsaEvmAlias.Equals(ecdsaKeyAlias))
+
+	// Different alias keys are different accounts.
+	assert.False(t, keyAlias.Equals(otherKeyAlias))
+	assert.False(t, keyAlias.Equals(ecdsaKeyAlias))
+
+	// The same alias key held in a different pointer is the same account.
+	sameKey := ed25519Key.PublicKey()
+	assert.True(t, keyAlias.Equals(AccountID{AliasKey: &sameKey}))
+	assert.True(t, AccountID{AliasKey: &sameKey}.Equals(keyAlias))
+
+	// A numeric account carrying an alias is not the plain numeric account.
+	numeric := AccountID{Account: 7}
+	numericWithEvmAlias := AccountID{Account: 7, AliasEvmAddress: evmAlias.AliasEvmAddress}
+	numericWithKeyAlias := AccountID{Account: 7, AliasKey: keyAlias.AliasKey}
+	assert.False(t, numeric.Equals(numericWithEvmAlias))
+	assert.False(t, numericWithEvmAlias.Equals(numeric))
+	assert.False(t, numeric.Equals(numericWithKeyAlias))
+	assert.False(t, numericWithKeyAlias.Equals(numeric))
+	assert.False(t, numericWithEvmAlias.Equals(numericWithKeyAlias))
+
+	// Two plain numeric accounts compare as before.
+	assert.True(t, numeric.Equals(AccountID{Account: 7}))
+	assert.False(t, numeric.Equals(AccountID{Account: 8}))
+	assert.False(t, numeric.Equals(AccountID{Shard: 1, Realm: 0, Account: 7}))
+	assert.False(t, numeric.Equals(AccountID{Shard: 0, Realm: 1, Account: 7}))
+	assert.True(t, zero.Equals(AccountID{}))
+}
