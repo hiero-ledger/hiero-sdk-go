@@ -198,3 +198,39 @@ func TestUnitClprMirrorRejectsMalformedChannels(t *testing.T) {
 		})
 	}
 }
+
+func TestUnitClprMirrorEncodedAdminKey(t *testing.T) {
+	t.Parallel()
+	list := KeyListWithThreshold(1).Add(NewKeyList().Add(clprOwnershipVectors[0].key(t).PublicKey()))
+	wire, err := KeyToBytes(list)
+	require.NoError(t, err)
+	key, err := adminKeyFromJSON(adminKeyJSON{Type: "ProtobufEncoded", Key: fmt.Sprintf("%x", wire)})
+	require.NoError(t, err)
+	encoded, err := KeyToBytes(key)
+	require.NoError(t, err)
+	assert.Equal(t, wire, encoded)
+	for _, invalid := range []string{"ff", "xyz"} {
+		_, err = adminKeyFromJSON(adminKeyJSON{Type: "ProtobufEncoded", Key: invalid})
+		require.Error(t, err)
+	}
+}
+
+func TestUnitClprMirrorRetryPolicy(t *testing.T) {
+	for _, status := range []int{http.StatusBadRequest, http.StatusServiceUnavailable} {
+		var calls atomic.Int32
+		client := newMockMirrorClient(t, "clpr.example:443", func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			w.WriteHeader(status)
+		})
+		policy := DefaultMirrorNodeHttpRetryPolicy().WithMaxAttempts(2).
+			WithInitialBackoff(time.Millisecond).WithRetryableStatusCodes([]uint16{400, 503})
+		client.SetMirrorNodeHttpConfig(client.GetMirrorNodeHttpConfig().WithRetryPolicy(policy))
+		_, err := NewMirrorNodeClprChannelQuery().SetChannelID(clprHex(t, clprVectorChannelID)).Execute(client)
+		require.ErrorContains(t, err, fmt.Sprintf("mirror node: %d", status))
+		if status == http.StatusBadRequest {
+			assert.Equal(t, int32(1), calls.Load())
+		} else {
+			assert.Equal(t, int32(2), calls.Load())
+		}
+	}
+}

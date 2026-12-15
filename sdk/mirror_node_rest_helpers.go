@@ -30,7 +30,7 @@ func mirrorNodeRestBaseURL(client *Client) (string, error) {
 
 // mirrorNodeGetJSONObject GETs path and decodes the body as a JSON object. A non-2xx body is decoded too, unless retries ran out.
 func mirrorNodeGetJSONObject(client *Client, path mirrorNodeRestPath) (map[string]interface{}, error) {
-	resp, err := mirrorNodeGetResponse(client, path)
+	resp, err := mirrorNodeGetResponse(client, path, client.mirrorHttpPolicy())
 	if err != nil {
 		return nil, err
 	}
@@ -43,8 +43,8 @@ func mirrorNodeGetJSONObject(client *Client, path mirrorNodeRestPath) (map[strin
 	return result, nil
 }
 
-func mirrorNodeGetResponse(client *Client, path mirrorNodeRestPath) (HttpResponse, error) {
-	restClient, err := client.mirrorRestClient(path, client.mirrorHttpPolicy())
+func mirrorNodeGetResponse(client *Client, path mirrorNodeRestPath, policy MirrorNodeHttpRetryPolicy) (HttpResponse, error) {
+	restClient, err := client.mirrorRestClient(path, policy)
 	if err != nil {
 		return HttpResponse{}, err
 	}

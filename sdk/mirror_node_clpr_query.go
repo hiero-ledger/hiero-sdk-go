@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -185,7 +186,7 @@ func (q *MirrorNodeClprConnectorQuery) Execute(client *Client) (MirrorNodeClprCo
 
 	row.AdminKey.Type = strings.ToUpper(row.AdminKey.Type)
 	switch row.AdminKey.Type {
-	case "ED25519", "ECDSA_SECP256K1", "PROTOBUFENCODED":
+	case mirrorKeyEd25519, mirrorKeySecp256k1, mirrorKeyProtobuf:
 	default:
 		return MirrorNodeClprConnector{}, fmt.Errorf("unrecognized CLPR Mirror admin key type %q", row.AdminKey.Type)
 	}
@@ -214,7 +215,12 @@ func mirrorNodeClprRow[T any](client *Client, target, field string, notFound Sta
 	if err != nil {
 		return nil, err
 	}
-	resp, err := mirrorNodeGetResponse(client, path)
+	// A rejected CLPR filter cannot succeed by repeating the same request.
+	policy := client.mirrorHttpPolicy()
+	codes := slices.DeleteFunc(policy.GetRetryableStatusCodes(), func(code uint16) bool {
+		return code == http.StatusBadRequest
+	})
+	resp, err := mirrorNodeGetResponse(client, path, policy.WithRetryableStatusCodes(codes))
 	if err != nil {
 		return nil, err
 	}
