@@ -3,6 +3,7 @@ package hiero
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -245,12 +246,24 @@ func registeredNodeFromJSON(raw registeredNodeJSON) (RegisteredNode, error) {
 	return node, nil
 }
 
+const (
+	mirrorKeyEd25519   = "ED25519"
+	mirrorKeySecp256k1 = "ECDSA_SECP256K1"
+	mirrorKeyProtobuf  = "PROTOBUFENCODED"
+)
+
 func adminKeyFromJSON(raw adminKeyJSON) (Key, error) {
 	switch strings.ToUpper(raw.Type) {
-	case "ED25519":
+	case mirrorKeyEd25519:
 		return PublicKeyFromStringEd25519(raw.Key)
-	case "ECDSA_SECP256K1":
+	case mirrorKeySecp256k1:
 		return PublicKeyFromStringECDSA(raw.Key)
+	case mirrorKeyProtobuf:
+		encoded, err := hex.DecodeString(raw.Key)
+		if err != nil {
+			return nil, err
+		}
+		return KeyFromBytes(encoded)
 	default:
 		return PublicKeyFromString(raw.Key)
 	}
