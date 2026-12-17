@@ -71,13 +71,21 @@ func run(protoServicesDir string, protoSourceDirs []string) error {
 		return err
 	}
 
-	removeFilesWithExtension(getProjectRootPath(), "proto/services", ".pb.go")
+	return generateBindings(protoFiles, stagingDir, filepath.Join(getProjectRootPath(), "proto/services"))
+}
 
-	if err := buildProtos(protoFiles, stagingDir); err != nil {
+// Compile separately so a failed protoc invocation leaves existing bindings intact.
+func generateBindings(protoFiles []string, stagingDir, destDir string) error {
+	output, err := os.MkdirTemp(destDir, ".protoc-")
+	if err != nil {
+		return fmt.Errorf("creating protobuf output directory: %w", err)
+	}
+	defer os.RemoveAll(output)
+
+	if err := buildProtos(protoFiles, stagingDir, output); err != nil {
 		return fmt.Errorf("running protoc: %w", err)
 	}
-
-	return nil
+	return installBindings(output, destDir)
 }
 
 // stageProtoFiles copies every .proto file under the given directories into stagingDir,
@@ -186,12 +194,12 @@ func getProjectRootPath() string {
 	return path.Join(filename, "../../../..")
 }
 
-// buildProtos compiles the given staged proto files into proto/services.
-func buildProtos(protoFiles []string, stagingDir string) error {
+// buildProtos compiles the staged proto files into a temporary directory.
+func buildProtos(protoFiles []string, stagingDir, output string) error {
 	cmdArgs := []string{
-		"--go_out=proto/services/",
+		"--go_out=" + output,
 		"--go_opt=paths=source_relative",
-		"--go-grpc_out=proto/services/",
+		"--go-grpc_out=" + output,
 		"--go-grpc_opt=paths=source_relative",
 		"-I" + stagingDir,
 	}
@@ -227,24 +235,41 @@ func executeCommand(cmd *exec.Cmd) error {
 	return nil
 }
 
-// removeFilesWithExtension removes all files with the given extension in the specified directory.
-func removeFilesWithExtension(rootDir, module, ext string) {
-	err := filepath.Walk(path.Join(rootDir, module), func(filename string, info fs.FileInfo, err error) error {
-		if err != nil {
+// protoc uses source_relative paths with flattened inputs. Keep other files in place
+// and retire obsolete generated files only after all replacements have succeeded.
+func installBindings(output, destDir string) error {
+	files, err := os.ReadDir(output)
+	if err != nil {
+		return err
+	}
+	if len(files) == 0 {
+		return errors.New("protoc produced no bindings")
+	}
+	current := make(map[string]bool, len(files))
+	for _, file := range files {
+		if !file.Type().IsRegular() || !strings.HasSuffix(file.Name(), ".pb.go") {
+			return fmt.Errorf("unexpected protoc output %q", file.Name())
+		}
+		current[file.Name()] = true
+	}
+
+	existing, err := os.ReadDir(destDir)
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		name := file.Name()
+		if err := os.Rename(filepath.Join(output, name), filepath.Join(destDir, name)); err != nil {
 			return err
 		}
-
-		if strings.HasSuffix(filename, ext) {
-			// G122: This is a build-time code generator script, not production code.
-			// The TOCTOU risk from symlink traversal is acceptable in this context.
-			if err := os.Remove(filename); err != nil { //nolint:gosec
+	}
+	for _, file := range existing {
+		name := file.Name()
+		if file.Type().IsRegular() && strings.HasSuffix(name, ".pb.go") && !current[name] {
+			if err := os.Remove(filepath.Join(destDir, name)); err != nil {
 				return err
 			}
 		}
-
-		return nil
-	})
-	if err != nil {
-		panic(err)
 	}
+	return nil
 }

@@ -159,3 +159,53 @@ func TestProtoConfigListsNoDuplicates(t *testing.T) {
 		seen[name] = true
 	}
 }
+
+func TestFailedProtocKeepsBindings(t *testing.T) {
+	dest := t.TempDir()
+	writeProto(t, filepath.Join(dest, "old.pb.go"), "original")
+	t.Setenv("PATH", t.TempDir())
+	err := generateBindings([]string{"example.proto"}, t.TempDir(), dest)
+	if err == nil || !strings.Contains(err.Error(), "running protoc") {
+		t.Fatalf("expected protoc failure, got %v", err)
+	}
+	checkBinding(t, dest, "old.pb.go", "original")
+	entries, err := os.ReadDir(dest)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("unexpected output after failure: %v, %v", entries, err)
+	}
+}
+
+func TestInstallBindings(t *testing.T) {
+	dest := t.TempDir()
+	output := filepath.Join(dest, "generated")
+	writeProto(t, filepath.Join(dest, "current.pb.go"), "old")
+	writeProto(t, filepath.Join(dest, "obsolete.pb.go"), "obsolete")
+	writeProto(t, filepath.Join(dest, "keep.go"), "manual")
+	if err := os.Mkdir(output, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := installBindings(output, dest); err == nil {
+		t.Fatal("empty output should fail")
+	}
+	checkBinding(t, dest, "current.pb.go", "old")
+	checkBinding(t, dest, "obsolete.pb.go", "obsolete")
+	writeProto(t, filepath.Join(output, "current.pb.go"), "updated")
+	writeProto(t, filepath.Join(output, "added_grpc.pb.go"), "added")
+	if err := installBindings(output, dest); err != nil {
+		t.Fatal(err)
+	}
+	checkBinding(t, dest, "current.pb.go", "updated")
+	checkBinding(t, dest, "added_grpc.pb.go", "added")
+	checkBinding(t, dest, "keep.go", "manual")
+	if _, err := os.Stat(filepath.Join(dest, "obsolete.pb.go")); !os.IsNotExist(err) {
+		t.Fatalf("expected obsolete binding to be removed, got %v", err)
+	}
+}
+
+func checkBinding(t *testing.T, dir, name, want string) {
+	t.Helper()
+	got, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil || string(got) != want {
+		t.Fatalf("%s: got %q, %v, want %q", name, got, err, want)
+	}
+}
