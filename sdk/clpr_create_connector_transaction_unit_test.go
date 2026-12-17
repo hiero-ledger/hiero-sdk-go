@@ -417,7 +417,16 @@ func TestUnitClprCreateConnectorTransactionRejectsEmptyAdminKey(t *testing.T) {
 	tx := clprReadyCreateConnector(t, clprIdentityVectors[1])
 	adminKey := tx.GetAdminKey()
 
-	for _, empty := range []Key{nil, PublicKey{}} {
+	cycle := NewKeyList()
+	cycle.Add(cycle)
+	valueCycle := NewKeyList().Add(nil)
+	valueCycle.GetKeys()[0] = *valueCycle
+	for _, empty := range []Key{
+		cycle, *valueCycle, NewKeyList(), nil, PublicKey{}, PrivateKey{}, (*PrivateKey)(nil), (*PublicKey)(nil),
+		(*KeyList)(nil), (*ContractID)(nil), (*DelegatableContractID)(nil),
+		NewKeyList().Add(nil), KeyListWithThreshold(1).Add(NewKeyList().Add((*PublicKey)(nil))),
+		*NewKeyList().Add(PublicKey{}),
+	} {
 		tx.SetAdminKey(empty)
 		assert.Equal(t, adminKey.String(), tx.GetAdminKey().String())
 		_, err := tx.Freeze()
@@ -511,4 +520,39 @@ func TestUnitClprCreateConnectorTransactionCopiesIdentityKey(t *testing.T) {
 
 	again, _ := tx.GetIdentityKey()
 	assert.Equal(t, want, again.String())
+}
+
+func TestUnitClprConnectorCopiesNestedAdminKeys(t *testing.T) {
+	t.Parallel()
+	contract := ContractID{EvmAddress: clprBytes(20, 1)}
+	delegate := &DelegatableContractID{EvmAddress: clprBytes(20, 2)}
+	nested := NewKeyList().Add(contract).Add(delegate)
+	admin := KeyListWithThreshold(1).Add(nested)
+	tx := NewClprCreateConnectorTransaction().SetAdminKey(admin)
+
+	// Mutating the supplied keys and the getter result must leave the signing policy intact.
+	contract.EvmAddress[0] = 3
+	delegate.EvmAddress[0] = 4
+	admin.SetThreshold(2)
+	copyOfAdmin := tx.GetAdminKey().(*KeyList)
+	copyOfAdmin.SetThreshold(3)
+	keys := copyOfAdmin.GetKeys()[0].(*KeyList).GetKeys()
+	keys[0].(ContractID).EvmAddress[1] = 5
+	keys[1].(*DelegatableContractID).EvmAddress[1] = 6
+	keys[0] = nil
+
+	stored := tx.GetAdminKey().(*KeyList)
+	assert.Equal(t, 1, stored.GetThreshold())
+	storedKeys := stored.GetKeys()[0].(*KeyList).GetKeys()
+	assert.Equal(t, clprBytes(20, 1), storedKeys[0].(ContractID).EvmAddress)
+	assert.Equal(t, clprBytes(20, 2), storedKeys[1].(*DelegatableContractID).EvmAddress)
+}
+
+func TestUnitClprConnectorAllowsSharedAdminSublist(t *testing.T) {
+	t.Parallel()
+	sublist := NewKeyList().Add(clprIdentityVectors[0].key(t).PublicKey())
+	admin := KeyListWithThreshold(1).Add(sublist).Add(sublist)
+	tx := NewClprCreateConnectorTransaction().SetAdminKey(admin)
+	require.NotNil(t, tx.GetAdminKey())
+	assert.Equal(t, admin._ToProtoKey().String(), tx.GetAdminKey()._ToProtoKey().String())
 }
