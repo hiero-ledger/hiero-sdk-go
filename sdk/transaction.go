@@ -2142,6 +2142,10 @@ func castFromBaseToConcreteTransaction[T TransactionInterface](baseTx Transactio
 }
 
 func setTransactionFields(body *services.TransactionBody, baseTx *Transaction[TransactionInterface]) error {
+	if _ClprHasLegacyBody(body) {
+		return fmt.Errorf("TransactionFromBytes does not support removed two-step CLPR transactions: %w", errClprBodyUnsupported)
+	}
+
 	var transactionID TransactionID
 	var nodeAccountID AccountID
 
