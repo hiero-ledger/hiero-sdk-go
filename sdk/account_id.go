@@ -1,6 +1,7 @@
 package hiero
 
 import (
+	"bytes"
 	"encoding/base32"
 	"encoding/hex"
 	"fmt"
@@ -297,14 +298,27 @@ func (id AccountID) Equals(other AccountID) bool {
 }
 
 func (id AccountID) _Equals(other AccountID) bool {
-	initialAlias := ""
-	otherAlias := ""
-	if id.AliasKey != nil && other.AliasKey != nil {
-		initialAlias = id.AliasKey.String()
-		otherAlias = other.AliasKey.String()
+	if id.Shard != other.Shard || id.Realm != other.Realm || id.Account != other.Account {
+		return false
 	}
 
-	return id.Shard == other.Shard && id.Realm == other.Realm && id.Account == other.Account && initialAlias == otherAlias
+	// The alias fields are part of the identity, so an alias present on only one side
+	// makes the two IDs different even when shard, realm and account number match.
+	if (id.AliasKey == nil) != (other.AliasKey == nil) {
+		return false
+	}
+	if id.AliasKey != nil && id.AliasKey.String() != other.AliasKey.String() {
+		return false
+	}
+
+	if (id.AliasEvmAddress == nil) != (other.AliasEvmAddress == nil) {
+		return false
+	}
+	if id.AliasEvmAddress != nil && !bytes.Equal(*id.AliasEvmAddress, *other.AliasEvmAddress) {
+		return false
+	}
+
+	return true
 }
 
 // ToBytes returns the wire-format encoding of AccountID
