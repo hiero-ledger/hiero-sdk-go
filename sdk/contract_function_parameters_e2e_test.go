@@ -1773,8 +1773,8 @@ func TestBytes32Array(t *testing.T) {
 	}
 	var expected1 [32]byte
 	var expected2 [32]byte
-	copy(expected1[len(expected1)-len(value[0]):], value[0])
-	copy(expected2[len(expected2)-len(value[1]):], value[1])
+	copy(expected1[:], value[0])
+	copy(expected2[:], value[1])
 
 	contractCal := NewContractCallQuery().SetGas(gas).SetQueryPayment(NewHbar(1)).SetQueryPayment(NewHbar(11)).
 		SetContractID(contractID).SetFunction("returnBytes32Arr", NewContractFunctionParameters().AddBytes32Array(value))

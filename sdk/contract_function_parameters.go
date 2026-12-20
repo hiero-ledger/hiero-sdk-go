@@ -1764,9 +1764,10 @@ func (contract *ContractFunctionParameters) AddBytes32Array(value [][]byte) *Con
 	binary.BigEndian.PutUint64(result[24:32], uint64(len(value)))
 
 	for i, v := range value {
-		// Ensure that each byte slice is 32 bytes long.
+		// Ensure that each byte slice is 32 bytes long. Per the ABI spec, bytes<M> is
+		// right-padded with trailing zero bytes.
 		var b [32]byte
-		copy(b[32-len(v):], v)
+		copy(b[:], v)
 
 		// Then copy into the result
 		from := i*32 + 32
