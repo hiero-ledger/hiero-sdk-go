@@ -77,9 +77,11 @@ func (tx *SystemDeleteTransaction) GetExpirationTime() int64 {
 }
 
 // SetContractID sets the ContractID of the contract which will be deleted.
+// The contract ID and the file ID are mutually exclusive; setting one clears the other.
 func (tx *SystemDeleteTransaction) SetContractID(contractID ContractID) *SystemDeleteTransaction {
 	tx._RequireNotFrozen()
 	tx.contractID = &contractID
+	tx.fileID = nil
 	return tx
 }
 
@@ -93,9 +95,11 @@ func (tx *SystemDeleteTransaction) GetContractID() ContractID {
 }
 
 // SetFileID sets the FileID of the file which will be deleted.
+// The file ID and the contract ID are mutually exclusive; setting one clears the other.
 func (tx *SystemDeleteTransaction) SetFileID(fileID FileID) *SystemDeleteTransaction {
 	tx._RequireNotFrozen()
 	tx.fileID = &fileID
+	tx.contractID = nil
 	return tx
 }
 

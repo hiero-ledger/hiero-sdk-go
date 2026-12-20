@@ -33,10 +33,31 @@ func TestUnitSystemDeleteTrxGettersAndSetters(t *testing.T) {
 	t.Parallel()
 	deleteTrx := _SetupSystemDeleteTrx()
 
-	require.Equal(t, testContractId, deleteTrx.GetContractID())
+	// The helper sets the contract ID first and the file ID last, so only the file ID remains set.
+	require.Equal(t, ContractID{}, deleteTrx.GetContractID())
 	require.Equal(t, testExpirationTime.Unix(), deleteTrx.GetExpirationTime())
 	require.Equal(t, testFileId, deleteTrx.GetFileID())
 	require.Equal(t, testTrxValidDuration, deleteTrx.GetTransactionValidDuration())
+}
+
+func TestUnitSystemDeleteTrxIDOneofSettersClearOpposingID(t *testing.T) {
+	t.Parallel()
+
+	deleteTrx := NewSystemDeleteTransaction().SetFileID(testFileId).SetContractID(testContractId)
+	require.Equal(t, testContractId, deleteTrx.GetContractID())
+	require.Equal(t, FileID{}, deleteTrx.GetFileID())
+
+	body := deleteTrx.buildProtoBody()
+	require.Nil(t, body.GetFileID())
+	require.Equal(t, testContractId._ToProtobuf(), body.GetContractID())
+
+	deleteTrx = NewSystemDeleteTransaction().SetContractID(testContractId).SetFileID(testFileId)
+	require.Equal(t, testFileId, deleteTrx.GetFileID())
+	require.Equal(t, ContractID{}, deleteTrx.GetContractID())
+
+	body = deleteTrx.buildProtoBody()
+	require.Nil(t, body.GetContractID())
+	require.Equal(t, testFileId._ToProtobuf(), body.GetFileID())
 }
 
 func TestUnitSystemDeleteTrxValidateNetworkOnIDs(t *testing.T) {
