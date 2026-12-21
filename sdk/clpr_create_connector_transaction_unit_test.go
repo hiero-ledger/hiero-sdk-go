@@ -411,48 +411,92 @@ func TestUnitClprCreateConnectorTransactionCannotSchedule(t *testing.T) {
 	assert.EqualError(t, err, "cannot schedule `ClprCreateConnectorTransaction`")
 }
 
-func TestUnitClprCreateConnectorTransactionRejectsEmptyAdminKey(t *testing.T) {
+func TestUnitClprCreateConnectorTransactionRejectsInvalidAdminKey(t *testing.T) {
 	t.Parallel()
-
-	tx := clprReadyCreateConnector(t, clprIdentityVectors[1])
-	adminKey := tx.GetAdminKey()
 
 	cycle := NewKeyList()
 	cycle.Add(cycle)
 	valueCycle := NewKeyList().Add(nil)
 	valueCycle.GetKeys()[0] = *valueCycle
-	for _, empty := range []Key{
-		cycle, *valueCycle, NewKeyList(), nil, PublicKey{}, PrivateKey{}, (*PrivateKey)(nil), (*PublicKey)(nil),
-		(*KeyList)(nil), (*ContractID)(nil), (*DelegatableContractID)(nil),
-		NewKeyList().Add(nil), KeyListWithThreshold(1).Add(NewKeyList().Add((*PublicKey)(nil))),
-		*NewKeyList().Add(PublicKey{}),
+	public := clprIdentityVectors[1].key(t).PublicKey()
+	for _, tc := range []struct {
+		name string
+		key  Key
+	}{
+		{"pointer cycle", cycle},
+		{"value cycle", *valueCycle},
+		{"empty list", NewKeyList()},
+		{"nil", nil},
+		{"empty public key", PublicKey{}},
+		{"empty private key", PrivateKey{}},
+		{"nil private key", (*PrivateKey)(nil)},
+		{"nil public key", (*PublicKey)(nil)},
+		{"nil list", (*KeyList)(nil)},
+		{"nil contract", (*ContractID)(nil)},
+		{"nil delegate", (*DelegatableContractID)(nil)},
+		{"nil child", NewKeyList().Add(nil)},
+		{"nested nil child", KeyListWithThreshold(1).Add(NewKeyList().Add((*PublicKey)(nil)))},
+		{"empty child", *NewKeyList().Add(PublicKey{})},
+		{"zero threshold", KeyListWithThreshold(0).Add(public)},
+		{"nested threshold exceeds count", NewKeyList().Add(*KeyListWithThreshold(2).Add(public))},
+		{"negative threshold", NewKeyList().SetThreshold(-2).Add(public)},
+		{"empty contract", ContractID{}},
+		{"empty delegate", &DelegatableContractID{}},
+		{"negative wire number", ContractID{Contract: 1 << 63}},
+		{"short EVM address overrides number", &ContractID{Contract: 3, EvmAddress: clprBytes(19, 1)}},
+		{"long delegate address", NewKeyList().Add(DelegatableContractID{EvmAddress: clprBytes(21, 1)})},
 	} {
-		tx.SetAdminKey(empty)
-		assert.Equal(t, adminKey.String(), tx.GetAdminKey().String())
-		_, err := tx.Freeze()
-		assert.ErrorIs(t, err, errClprAdminKeyInvalid)
-	}
+		t.Run(tc.name, func(t *testing.T) {
+			tx := clprReadyCreateConnector(t, clprIdentityVectors[1])
+			adminKey := tx.GetAdminKey()
+			tx.SetAdminKey(tc.key)
+			require.Equal(t, adminKey.String(), tx.GetAdminKey().String())
+			_, err := tx.Freeze()
+			require.ErrorIs(t, err, errClprAdminKeyInvalid)
 
-	tx.SetAdminKey(adminKey)
-	_, err := tx.Freeze()
-	assert.NoError(t, err)
+			tx.SetAdminKey(adminKey)
+			_, err = tx.Freeze()
+			require.NoError(t, err)
+		})
+	}
 }
 
 func TestUnitClprCreateConnectorTransactionDecodedInvalidAdminKey(t *testing.T) {
 	t.Parallel()
 
-	body := clprCreateConnectorWire(t, clprIdentityVectors[1], 7)
-	body.GetClprCreateConnector().AdminKey = &services.Key{Key: &services.Key_Ed25519{Ed25519: []byte{1, 2, 3}}}
-
-	frozen, err := TransactionFromBytes(clprFrozenBytes(t, body))
-	require.NoError(t, err)
-
 	client, err := _NewMockClient()
 	require.NoError(t, err)
 	client.SetLedgerID(*NewLedgerIDTestnet())
 
-	_, err = TransactionExecute(frozen, client)
-	assert.ErrorIs(t, err, errClprAdminKeyInvalid)
+	public := clprIdentityVectors[1].key(t).PublicKey()
+	for _, tc := range []struct {
+		name string
+		key  *services.Key
+	}{
+		{"malformed public key", &services.Key{Key: &services.Key_Ed25519{Ed25519: []byte{1, 2, 3}}}},
+		{"empty list", NewKeyList()._ToProtoKey()},
+		{"empty nested list", KeyListWithThreshold(1).Add(public).Add(NewKeyList())._ToProtoKey()},
+		{"invalid threshold", KeyListWithThreshold(2).Add(public)._ToProtoKey()},
+		{"zero contract", ContractID{}._ToProtoKey()},
+		{"invalid delegate", &services.Key{Key: &services.Key_DelegatableContractId{DelegatableContractId: ContractID{EvmAddress: clprBytes(19, 1)}._ToProtobuf()}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := clprCreateConnectorWire(t, clprIdentityVectors[1], 7)
+			body.GetClprCreateConnector().AdminKey = tc.key
+			decoded, err := TransactionFromBytes(clprUnsignedBytes(t, body))
+			require.NoError(t, err)
+			tx := decoded.(ClprCreateConnectorTransaction)
+			_, err = tx.Freeze()
+			require.ErrorIs(t, err, errClprAdminKeyInvalid)
+			_, err = tx.SetAdminKey(public).Freeze()
+			require.NoError(t, err)
+
+			frozen, err := TransactionFromBytes(clprFrozenBytes(t, body))
+			require.NoError(t, err)
+			_, err = TransactionExecute(frozen, client)
+			assert.ErrorIs(t, err, errClprAdminKeyInvalid)
+		})
+	}
 }
 
 func TestUnitClprCreateConnectorTransactionAdminKeyKeepsType(t *testing.T) {

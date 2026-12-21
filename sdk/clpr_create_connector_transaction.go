@@ -57,6 +57,8 @@ func _ClprCreateConnectorTransactionFromProtobuf(tx Transaction[*ClprCreateConne
 		adminKey, err := _KeyFromProtobuf(body.GetAdminKey())
 		if err != nil {
 			clprCreateConnectorTransaction.fieldErrors._Record("adminKey", fmt.Errorf("%w: %w", errClprAdminKeyInvalid, err))
+		} else if !validClprAdminKey(adminKey, make(map[*Key]bool)) {
+			clprCreateConnectorTransaction.fieldErrors._Record("adminKey", errClprAdminKeyInvalid)
 		} else {
 			clprCreateConnectorTransaction.adminKey = adminKey
 		}
@@ -139,16 +141,30 @@ func validClprAdminKey(key Key, path map[*Key]bool) bool {
 	if v := reflect.ValueOf(key); v.Kind() == reflect.Pointer && v.IsNil() {
 		return false
 	}
-	var keys []Key
+	var list *KeyList
 	switch k := key.(type) {
 	case KeyList:
-		keys = k.keys
+		list = &k
 	case *KeyList:
-		keys = k.keys
+		list = k
 	default:
-		return !_ClprKeyIsEmpty(key)
+		// Validate the identifier that will actually be encoded. An EVM
+		// address, when supplied, takes precedence over the contract number.
+		wire := key._ToProtoKey()
+		id := wire.GetContractID()
+		if id == nil {
+			id = wire.GetDelegatableContractId()
+		}
+		if id != nil {
+			return id.GetContractNum() > 0 || len(id.GetEvmAddress()) == 20
+		}
+		return wire.GetKey() != nil
 	}
 
+	keys := list.keys
+	if list.threshold != -1 && (list.threshold < 1 || list.threshold > len(keys)) {
+		return false
+	}
 	// A KeyList passed by value still shares its backing slice.
 	if len(keys) == 0 || path[&keys[0]] {
 		return false
@@ -164,13 +180,19 @@ func validClprAdminKey(key Key, path map[*Key]bool) bool {
 }
 
 // SetAdminKey sets the key that administers the Connector.
-// An empty key is not stored; the previous value is kept and freezing fails.
+// An invalid key is not stored; the previous value is kept and freezing fails.
 func (tx *ClprCreateConnectorTransaction) SetAdminKey(adminKey Key) *ClprCreateConnectorTransaction {
+	if tx._RequireNotFrozen(); tx.IsFrozen() {
+		return tx
+	}
+	// TransactionFromBytes returns a value. Freeze must see changes to this
+	// instance, including an error or a replacement for a decoded key.
+	tx.childTransaction = tx
 	var err error
 	if !validClprAdminKey(adminKey, make(map[*Key]bool)) {
 		err = errClprAdminKeyInvalid
 	}
-	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("adminKey", err) {
+	if !tx.fieldErrors._Record("adminKey", err) {
 		return tx
 	}
 	tx.adminKey = _ClprCopyKey(adminKey)
