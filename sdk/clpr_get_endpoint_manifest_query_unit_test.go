@@ -165,3 +165,25 @@ func TestUnitClprGetEndpointManifestQueryKeepsUint64VersionAndEmptyProof(t *test
 	assert.Equal(t, "2001:db8::2", info.Endpoints[1].ServiceEndpoint.IPAddress)
 	assert.Empty(t, info.ManifestStateProof)
 }
+
+func TestUnitClprManifestRecoveryRespectsPaymentLimit(t *testing.T) {
+	t.Parallel()
+	record := func(request *services.Query) *services.Response {
+		manifest := request.GetClprGetEndpointManifest()
+		assert.True(t, manifest.GetForManifestRecovery())
+		assert.Equal(t, services.ResponseType_COST_ANSWER, manifest.GetHeader().GetResponseType())
+		return clprEndpointManifestResponse(clprCostHeader(100), nil)
+	}
+	client, server := NewMockClientAndServer([][]interface{}{{record}})
+	defer server.Close()
+
+	query := NewClprGetEndpointManifestQuery().
+		SetNodeAccountIDs([]AccountID{{Account: 3}}).
+		SetForManifestRecovery(true).
+		SetMaxQueryPayment(HbarFromTinybar(99))
+	require.True(t, query.GetForManifestRecovery())
+	_, err := query.Execute(client)
+	var exceeded ErrMaxQueryPaymentExceeded
+	require.ErrorAs(t, err, &exceeded)
+	assert.Equal(t, HbarFromTinybar(100), exceeded.QueryCost)
+}

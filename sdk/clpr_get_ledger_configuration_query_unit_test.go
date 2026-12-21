@@ -229,3 +229,74 @@ func TestUnitClprGetLedgerConfigurationQueryKeepsUint64Throttles(t *testing.T) {
 	assert.Equal(t, uint32(0), info.Throttles.MaxMessagesPerBundle)
 	assert.Empty(t, info.ConfigurationStateProof)
 }
+
+func TestUnitClprExplicitZeroCap(t *testing.T) {
+	t.Parallel()
+	client, server := NewMockClientAndServer([][]interface{}{{
+		clprLedgerConfigurationResponse(clprCostHeader(1), nil),
+		clprLedgerConfigurationResponse(clprAnswerHeader(), nil),
+	}})
+	defer server.Close()
+	_, err := NewClprGetLedgerConfigurationQuery().
+		SetNodeAccountIDs([]AccountID{{Account: 3}}).
+		SetMaxQueryPayment(HbarFromTinybar(0)).
+		Execute(client)
+	var exceeded ErrMaxQueryPaymentExceeded
+	require.ErrorAs(t, err, &exceeded)
+	assert.Zero(t, exceeded.MaxQueryPayment.AsTinybar())
+}
+
+func TestUnitClprMissingResponseHeader(t *testing.T) {
+	t.Parallel()
+	for _, payment := range []Hbar{{}, HbarFromTinybar(1)} {
+		client, server := NewMockClientAndServer([][]interface{}{{clprLedgerConfigurationResponse(nil, nil)}})
+		_, err := NewClprGetLedgerConfigurationQuery().
+			SetNodeAccountIDs([]AccountID{{Account: 3}}).
+			SetQueryPayment(payment).
+			Execute(client)
+		server.Close()
+		require.ErrorContains(t, err, "missing response header")
+	}
+}
+
+func TestUnitClprRejectsOverflowingCost(t *testing.T) {
+	t.Parallel()
+	client, server := NewMockClientAndServer([][]interface{}{{
+		clprLedgerConfigurationResponse(clprCostHeader(math.MaxUint64), nil),
+	}})
+	defer server.Close()
+	_, err := NewClprGetLedgerConfigurationQuery().
+		SetNodeAccountIDs([]AccountID{{Account: 3}}).
+		Execute(client)
+	require.ErrorContains(t, err, "query cost exceeds the signed tinybar range")
+}
+
+func TestUnitClprRechecksCapWhenReused(t *testing.T) {
+	t.Parallel()
+	client, server := NewMockClientAndServer([][]interface{}{{
+		clprLedgerConfigurationResponse(clprCostHeader(1), nil),
+		clprLedgerConfigurationResponse(clprAnswerHeader(), nil),
+		clprLedgerConfigurationResponse(clprCostHeader(1), nil),
+	}})
+	defer server.Close()
+	query := NewClprGetLedgerConfigurationQuery().SetNodeAccountIDs([]AccountID{{Account: 3}})
+	_, err := query.Execute(client)
+	require.NoError(t, err)
+	_, err = query.SetMaxQueryPayment(HbarFromTinybar(0)).Execute(client)
+	var exceeded ErrMaxQueryPaymentExceeded
+	require.ErrorAs(t, err, &exceeded)
+}
+
+func TestUnitClprZeroCapAllowsFreeQuery(t *testing.T) {
+	t.Parallel()
+	client, server := NewMockClientAndServer([][]interface{}{{
+		clprLedgerConfigurationResponse(clprCostHeader(0), nil),
+		clprLedgerConfigurationResponse(clprAnswerHeader(), nil),
+	}})
+	defer server.Close()
+	_, err := NewClprGetLedgerConfigurationQuery().
+		SetNodeAccountIDs([]AccountID{{Account: 3}}).
+		SetMaxQueryPayment(HbarFromTinybar(0)).
+		Execute(client)
+	require.NoError(t, err)
+}
