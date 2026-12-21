@@ -5,6 +5,7 @@ package hiero
 import (
 	"fmt"
 	"math"
+	"reflect"
 
 	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
 )
@@ -54,9 +55,12 @@ func _ClprCreateConnectorTransactionFromProtobuf(tx Transaction[*ClprCreateConne
 	}
 	if body.GetAdminKey() != nil {
 		adminKey, err := _KeyFromProtobuf(body.GetAdminKey())
-		if err != nil {
+		switch {
+		case err != nil:
 			clprCreateConnectorTransaction.fieldErrors._Record("adminKey", fmt.Errorf("%w: %w", errClprAdminKeyInvalid, err))
-		} else {
+		case !validClprAdminKey(adminKey, make(map[*Key]bool)):
+			clprCreateConnectorTransaction.fieldErrors._Record("adminKey", errClprAdminKeyInvalid)
+		default:
 			clprCreateConnectorTransaction.adminKey = adminKey
 		}
 	}
@@ -129,14 +133,67 @@ func (tx *ClprCreateConnectorTransaction) GetConnectorContract() ContractID {
 	return *_ClprCopyContractID(tx.connectorContract)
 }
 
+// Check lists before protobuf conversion, which assumes every child is a usable key.
+// Track only the active path so sibling entries can share a sublist.
+func validClprAdminKey(key Key, path map[*Key]bool) bool {
+	if key == nil {
+		return false
+	}
+	if v := reflect.ValueOf(key); v.Kind() == reflect.Pointer && v.IsNil() {
+		return false
+	}
+	var list *KeyList
+	switch k := key.(type) {
+	case KeyList:
+		list = &k
+	case *KeyList:
+		list = k
+	default:
+		// Validate the identifier that will actually be encoded. An EVM
+		// address, when supplied, takes precedence over the contract number.
+		wire := key._ToProtoKey()
+		id := wire.GetContractID()
+		if id == nil {
+			id = wire.GetDelegatableContractId()
+		}
+		if id != nil {
+			return id.GetContractNum() > 0 || len(id.GetEvmAddress()) == 20
+		}
+		return wire.GetKey() != nil
+	}
+
+	keys := list.keys
+	if list.threshold != -1 && (list.threshold < 1 || list.threshold > len(keys)) {
+		return false
+	}
+	// A KeyList passed by value still shares its backing slice.
+	if len(keys) == 0 || path[&keys[0]] {
+		return false
+	}
+	path[&keys[0]] = true
+	defer delete(path, &keys[0])
+	for _, child := range keys {
+		if !validClprAdminKey(child, path) {
+			return false
+		}
+	}
+	return true
+}
+
 // SetAdminKey sets the key that administers the Connector.
-// An empty key is not stored; the previous value is kept and freezing fails.
+// An invalid key is not stored; the previous value is kept and freezing fails.
 func (tx *ClprCreateConnectorTransaction) SetAdminKey(adminKey Key) *ClprCreateConnectorTransaction {
+	if tx._RequireNotFrozen(); tx.IsFrozen() {
+		return tx
+	}
+	// TransactionFromBytes returns a value. Freeze must see changes to this
+	// instance, including an error or a replacement for a decoded key.
+	tx.childTransaction = tx
 	var err error
-	if _ClprKeyIsEmpty(adminKey) {
+	if !validClprAdminKey(adminKey, make(map[*Key]bool)) {
 		err = errClprAdminKeyInvalid
 	}
-	if tx._RequireNotFrozen(); tx.IsFrozen() || !tx.fieldErrors._Record("adminKey", err) {
+	if !tx.fieldErrors._Record("adminKey", err) {
 		return tx
 	}
 	tx.adminKey = _ClprCopyKey(adminKey)

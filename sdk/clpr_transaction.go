@@ -178,11 +178,6 @@ func _ClprCopyKeyList(list *KeyList) *KeyList {
 	return &KeyList{keys: keys, threshold: list.threshold}
 }
 
-// _ClprKeyIsEmpty reports whether a key has nothing to put on the wire, such as PublicKey{}.
-func _ClprKeyIsEmpty(key Key) bool {
-	return key == nil || key._ToProtoKey().GetKey() == nil
-}
-
 // _ClprHasLegacyBody recognizes the removed register/complete wire bodies. CreateConnector
 // reuses the register connector tag, but its body has no field 1 (the old commitment).
 func _ClprHasLegacyBody(body *services.TransactionBody) bool {
