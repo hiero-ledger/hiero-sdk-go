@@ -46,13 +46,19 @@ func clprUnsignedBytes(t *testing.T, body *services.TransactionBody) []byte {
 	return list
 }
 
-// clprFrozenBytes serializes a body as signed-transaction bytes, which decode frozen.
-func clprFrozenBytes(t *testing.T, body *services.TransactionBody) []byte {
+func clprSignedTransactionBytes(t *testing.T, body *services.TransactionBody) []byte {
 	t.Helper()
 	bodyBytes, err := proto.Marshal(clprWireBody(body))
 	require.NoError(t, err)
 	signed, err := proto.Marshal(&services.SignedTransaction{BodyBytes: bodyBytes, SigMap: &services.SignatureMap{}})
 	require.NoError(t, err)
+	return signed
+}
+
+// clprFrozenBytes serializes a body as signed-transaction bytes, which decode frozen.
+func clprFrozenBytes(t *testing.T, body *services.TransactionBody) []byte {
+	t.Helper()
+	signed := clprSignedTransactionBytes(t, body)
 	list, err := proto.Marshal(&sdk.TransactionList{TransactionList: []*services.Transaction{{SignedTransactionBytes: signed}}})
 	require.NoError(t, err)
 	return list

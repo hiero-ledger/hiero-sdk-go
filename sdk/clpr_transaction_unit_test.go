@@ -32,21 +32,41 @@ func TestUnitClprTransactionFromBytesNamesUnsupportedBodies(t *testing.T) {
 
 func TestUnitClprTransactionFromBytesRejectsLegacyBodies(t *testing.T) {
 	t.Parallel()
+	checkLegacy := func(body *services.TransactionBody) {
+		t.Helper()
+		_, err := TransactionFromBytes(clprFrozenBytes(t, body))
+		require.ErrorIs(t, err, errClprBodyUnsupported)
+		require.ErrorContains(t, err, "two-step CLPR")
+		require.ErrorContains(t, err, "HAPI v0.81")
+	}
 	for _, tag := range []protowire.Number{83, 84, 90} {
 		body := &services.TransactionBody{}
 		wire := protowire.AppendBytes(protowire.AppendTag(nil, tag, protowire.BytesType), nil)
 		body.ProtoReflect().SetUnknown(wire)
-		_, err := TransactionFromBytes(clprFrozenBytes(t, body))
-		require.ErrorIs(t, err, errClprBodyUnsupported)
-		require.ErrorContains(t, err, "two-step CLPR")
+		checkLegacy(body)
 	}
 	connector := &services.ClprCreateConnectorTransactionBody{ChannelId: clprBytes(32, 1)}
 	commitment := protowire.AppendBytes(protowire.AppendTag(nil, 1, protowire.BytesType), clprBytes(32, 2))
 	connector.ProtoReflect().SetUnknown(commitment)
 	body := &services.TransactionBody{Data: &services.TransactionBody_ClprCreateConnector{ClprCreateConnector: connector}}
-	_, err := TransactionFromBytes(clprFrozenBytes(t, body))
+	checkLegacy(body)
+}
+
+func TestUnitClprTransactionFromBytesRejectsLegacyBodyInAtomicBatch(t *testing.T) {
+	t.Parallel()
+	valid := clprCreateConnectorWire(t, clprIdentityVectors[0], 7)
+	legacy := &services.TransactionBody{}
+	legacy.ProtoReflect().SetUnknown(protowire.AppendBytes(protowire.AppendTag(nil, 83, protowire.BytesType), nil))
+	batch := &services.TransactionBody{Data: &services.TransactionBody_AtomicBatch{
+		AtomicBatch: &services.AtomicBatchTransactionBody{Transactions: [][]byte{
+			clprSignedTransactionBytes(t, valid),
+			clprSignedTransactionBytes(t, legacy),
+		}},
+	}}
+	tx, err := TransactionFromBytes(clprFrozenBytes(t, batch))
 	require.ErrorIs(t, err, errClprBodyUnsupported)
-	require.ErrorContains(t, err, "two-step CLPR")
+	require.ErrorContains(t, err, "index 1")
+	require.Nil(t, tx)
 }
 
 func TestUnitClprTransactionFromBytesAcceptsUnrelatedUnknownFields(t *testing.T) {
