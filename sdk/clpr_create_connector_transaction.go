@@ -55,11 +55,12 @@ func _ClprCreateConnectorTransactionFromProtobuf(tx Transaction[*ClprCreateConne
 	}
 	if body.GetAdminKey() != nil {
 		adminKey, err := _KeyFromProtobuf(body.GetAdminKey())
-		if err != nil {
+		switch {
+		case err != nil:
 			clprCreateConnectorTransaction.fieldErrors._Record("adminKey", fmt.Errorf("%w: %w", errClprAdminKeyInvalid, err))
-		} else if !validClprAdminKey(adminKey, make(map[*Key]bool)) {
+		case !validClprAdminKey(adminKey, make(map[*Key]bool)):
 			clprCreateConnectorTransaction.fieldErrors._Record("adminKey", errClprAdminKeyInvalid)
-		} else {
+		default:
 			clprCreateConnectorTransaction.adminKey = adminKey
 		}
 	}
