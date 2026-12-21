@@ -5,6 +5,10 @@ package hiero
 import (
 	"errors"
 	"fmt"
+	"slices"
+
+	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
+	"google.golang.org/protobuf/encoding/protowire"
 )
 
 // HIP-1535: shared helpers for the CLPR transactions.
@@ -177,4 +181,28 @@ func _ClprCopyKeyList(list *KeyList) *KeyList {
 // _ClprKeyIsEmpty reports whether a key has nothing to put on the wire, such as PublicKey{}.
 func _ClprKeyIsEmpty(key Key) bool {
 	return key == nil || key._ToProtoKey().GetKey() == nil
+}
+
+// _ClprHasLegacyBody recognizes the removed register/complete wire bodies. CreateConnector
+// reuses the register connector tag, but its body has no field 1 (the old commitment).
+func _ClprHasLegacyBody(body *services.TransactionBody) bool {
+	if clprHasUnknownField(body.ProtoReflect().GetUnknown(), 83, 84, 90) {
+		return true
+	}
+	connector := body.GetClprCreateConnector()
+	return connector != nil && clprHasUnknownField(connector.ProtoReflect().GetUnknown(), 1)
+}
+
+func clprHasUnknownField(raw []byte, fields ...protowire.Number) bool {
+	for len(raw) != 0 {
+		number, _, length := protowire.ConsumeField(raw)
+		if length < 0 {
+			return false
+		}
+		if slices.Contains(fields, number) {
+			return true
+		}
+		raw = raw[length:]
+	}
+	return false
 }
