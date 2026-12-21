@@ -37,6 +37,30 @@ This repository uses golangci-lint for linting. You can install a pre-commit git
 scripts/install-hooks.sh
 ```
 
+### CLPR Mirror lookups
+
+Use a client configured with a Mirror Node that serves the CLPR REST endpoints.
+These read-only queries require no operator. Pass 32-byte IDs from the same
+network.
+
+```go
+channel, err := hiero.NewMirrorNodeClprChannelQuery().
+    SetChannelID(channelID).Execute(client)
+if err != nil {
+    return err
+}
+connector, err := hiero.NewMirrorNodeClprConnectorQuery().
+    SetChannelID(channel.ChannelID).SetConnectorID(connectorID).Execute(client)
+if err != nil {
+    return err
+}
+fmt.Println(channel.NextMessageID, connector.LockedStake)
+```
+
+An empty collection returns `CLPR_CHANNEL_NOT_FOUND` or `CLPR_CONNECTOR_NOT_FOUND`
+until the record is available. A deleted Connector also returns
+`CLPR_CONNECTOR_NOT_FOUND`. An HTTP 404 remains an HTTP error.
+
 ## Protobuf Generation Script
 
 This script regenerates `proto/services` from the `.proto` files in the `services` submodule. It copies the
