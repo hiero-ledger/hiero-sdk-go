@@ -472,3 +472,26 @@ func TestUnitTokenAirdropTransactionSetNftTransferApprovalOtherTokensUnaffected(
 	assert.True(t, nftTransfers[tokenA][0].IsApproved)
 	assert.False(t, nftTransfers[tokenB][0].IsApproved, "approval must not leak to the collection that was not named")
 }
+
+func TestUnitTokenAirdropTransactionAddTokenTransferDoesNotMergeAliasRecipients(t *testing.T) {
+	t.Parallel()
+
+	tokenID := TokenID{Token: 1}
+	first, err := AccountIDFromEvmAddress(0, 0, "0011223344556677889900112233445566778899")
+	require.NoError(t, err)
+	second, err := AccountIDFromEvmAddress(0, 0, "1111223344556677889900112233445566778899")
+	require.NoError(t, err)
+
+	transaction := NewTokenAirdropTransaction().
+		AddTokenTransfer(tokenID, first, 10).
+		AddTokenTransfer(tokenID, second, 20).
+		AddTokenTransfer(tokenID, second, 5).
+		AddTokenTransfer(tokenID, first, 1)
+
+	transfers := transaction.GetTokenTransfers()
+	require.Len(t, transfers[tokenID], 2)
+	assert.Equal(t, first, transfers[tokenID][0].AccountID)
+	assert.Equal(t, int64(11), transfers[tokenID][0].Amount)
+	assert.Equal(t, second, transfers[tokenID][1].AccountID)
+	assert.Equal(t, int64(25), transfers[tokenID][1].Amount)
+}
