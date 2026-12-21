@@ -411,39 +411,92 @@ func TestUnitClprCreateConnectorTransactionCannotSchedule(t *testing.T) {
 	assert.EqualError(t, err, "cannot schedule `ClprCreateConnectorTransaction`")
 }
 
-func TestUnitClprCreateConnectorTransactionRejectsEmptyAdminKey(t *testing.T) {
+func TestUnitClprCreateConnectorTransactionRejectsInvalidAdminKey(t *testing.T) {
 	t.Parallel()
 
-	tx := clprReadyCreateConnector(t, clprIdentityVectors[1])
-	adminKey := tx.GetAdminKey()
+	cycle := NewKeyList()
+	cycle.Add(cycle)
+	valueCycle := NewKeyList().Add(nil)
+	valueCycle.GetKeys()[0] = *valueCycle
+	public := clprIdentityVectors[1].key(t).PublicKey()
+	for _, tc := range []struct {
+		name string
+		key  Key
+	}{
+		{"pointer cycle", cycle},
+		{"value cycle", *valueCycle},
+		{"empty list", NewKeyList()},
+		{"nil", nil},
+		{"empty public key", PublicKey{}},
+		{"empty private key", PrivateKey{}},
+		{"nil private key", (*PrivateKey)(nil)},
+		{"nil public key", (*PublicKey)(nil)},
+		{"nil list", (*KeyList)(nil)},
+		{"nil contract", (*ContractID)(nil)},
+		{"nil delegate", (*DelegatableContractID)(nil)},
+		{"nil child", NewKeyList().Add(nil)},
+		{"nested nil child", KeyListWithThreshold(1).Add(NewKeyList().Add((*PublicKey)(nil)))},
+		{"empty child", *NewKeyList().Add(PublicKey{})},
+		{"zero threshold", KeyListWithThreshold(0).Add(public)},
+		{"nested threshold exceeds count", NewKeyList().Add(*KeyListWithThreshold(2).Add(public))},
+		{"negative threshold", NewKeyList().SetThreshold(-2).Add(public)},
+		{"empty contract", ContractID{}},
+		{"empty delegate", &DelegatableContractID{}},
+		{"negative wire number", ContractID{Contract: 1 << 63}},
+		{"short EVM address overrides number", &ContractID{Contract: 3, EvmAddress: clprBytes(19, 1)}},
+		{"long delegate address", NewKeyList().Add(DelegatableContractID{EvmAddress: clprBytes(21, 1)})},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tx := clprReadyCreateConnector(t, clprIdentityVectors[1])
+			adminKey := tx.GetAdminKey()
+			tx.SetAdminKey(tc.key)
+			require.Equal(t, adminKey.String(), tx.GetAdminKey().String())
+			_, err := tx.Freeze()
+			require.ErrorIs(t, err, errClprAdminKeyInvalid)
 
-	for _, empty := range []Key{nil, PublicKey{}} {
-		tx.SetAdminKey(empty)
-		assert.Equal(t, adminKey.String(), tx.GetAdminKey().String())
-		_, err := tx.Freeze()
-		assert.ErrorIs(t, err, errClprAdminKeyInvalid)
+			tx.SetAdminKey(adminKey)
+			_, err = tx.Freeze()
+			require.NoError(t, err)
+		})
 	}
-
-	tx.SetAdminKey(adminKey)
-	_, err := tx.Freeze()
-	assert.NoError(t, err)
 }
 
 func TestUnitClprCreateConnectorTransactionDecodedInvalidAdminKey(t *testing.T) {
 	t.Parallel()
 
-	body := clprCreateConnectorWire(t, clprIdentityVectors[1], 7)
-	body.GetClprCreateConnector().AdminKey = &services.Key{Key: &services.Key_Ed25519{Ed25519: []byte{1, 2, 3}}}
-
-	frozen, err := TransactionFromBytes(clprFrozenBytes(t, body))
-	require.NoError(t, err)
-
 	client, err := _NewMockClient()
 	require.NoError(t, err)
 	client.SetLedgerID(*NewLedgerIDTestnet())
 
-	_, err = TransactionExecute(frozen, client)
-	assert.ErrorIs(t, err, errClprAdminKeyInvalid)
+	public := clprIdentityVectors[1].key(t).PublicKey()
+	for _, tc := range []struct {
+		name string
+		key  *services.Key
+	}{
+		{"malformed public key", &services.Key{Key: &services.Key_Ed25519{Ed25519: []byte{1, 2, 3}}}},
+		{"empty list", NewKeyList()._ToProtoKey()},
+		{"empty nested list", KeyListWithThreshold(1).Add(public).Add(NewKeyList())._ToProtoKey()},
+		{"invalid threshold", KeyListWithThreshold(2).Add(public)._ToProtoKey()},
+		{"zero contract", ContractID{}._ToProtoKey()},
+		{"invalid delegate", &services.Key{Key: &services.Key_DelegatableContractId{DelegatableContractId: ContractID{EvmAddress: clprBytes(19, 1)}._ToProtobuf()}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := clprCreateConnectorWire(t, clprIdentityVectors[1], 7)
+			body.GetClprCreateConnector().AdminKey = tc.key
+			decoded, err := TransactionFromBytes(clprUnsignedBytes(t, body))
+			require.NoError(t, err)
+			tx := decoded.(ClprCreateConnectorTransaction)
+			_, err = tx.Freeze()
+			require.ErrorIs(t, err, errClprAdminKeyInvalid)
+			_, err = tx.SetAdminKey(public).Freeze()
+			require.NoError(t, err)
+
+			frozen, err := TransactionFromBytes(clprFrozenBytes(t, body))
+			require.NoError(t, err)
+			_, err = TransactionExecute(frozen, client)
+			assert.ErrorIs(t, err, errClprAdminKeyInvalid)
+		})
+	}
 }
 
 func TestUnitClprCreateConnectorTransactionAdminKeyKeepsType(t *testing.T) {
@@ -511,4 +564,39 @@ func TestUnitClprCreateConnectorTransactionCopiesIdentityKey(t *testing.T) {
 
 	again, _ := tx.GetIdentityKey()
 	assert.Equal(t, want, again.String())
+}
+
+func TestUnitClprConnectorCopiesNestedAdminKeys(t *testing.T) {
+	t.Parallel()
+	contract := ContractID{EvmAddress: clprBytes(20, 1)}
+	delegate := &DelegatableContractID{EvmAddress: clprBytes(20, 2)}
+	nested := NewKeyList().Add(contract).Add(delegate)
+	admin := KeyListWithThreshold(1).Add(nested)
+	tx := NewClprCreateConnectorTransaction().SetAdminKey(admin)
+
+	// Mutating the supplied keys and the getter result must leave the signing policy intact.
+	contract.EvmAddress[0] = 3
+	delegate.EvmAddress[0] = 4
+	admin.SetThreshold(2)
+	copyOfAdmin := tx.GetAdminKey().(*KeyList)
+	copyOfAdmin.SetThreshold(3)
+	keys := copyOfAdmin.GetKeys()[0].(*KeyList).GetKeys()
+	keys[0].(ContractID).EvmAddress[1] = 5
+	keys[1].(*DelegatableContractID).EvmAddress[1] = 6
+	keys[0] = nil
+
+	stored := tx.GetAdminKey().(*KeyList)
+	assert.Equal(t, 1, stored.GetThreshold())
+	storedKeys := stored.GetKeys()[0].(*KeyList).GetKeys()
+	assert.Equal(t, clprBytes(20, 1), storedKeys[0].(ContractID).EvmAddress)
+	assert.Equal(t, clprBytes(20, 2), storedKeys[1].(*DelegatableContractID).EvmAddress)
+}
+
+func TestUnitClprConnectorAllowsSharedAdminSublist(t *testing.T) {
+	t.Parallel()
+	sublist := NewKeyList().Add(clprIdentityVectors[0].key(t).PublicKey())
+	admin := KeyListWithThreshold(1).Add(sublist).Add(sublist)
+	tx := NewClprCreateConnectorTransaction().SetAdminKey(admin)
+	require.NotNil(t, tx.GetAdminKey())
+	assert.Equal(t, admin._ToProtoKey().String(), tx.GetAdminKey()._ToProtoKey().String())
 }
