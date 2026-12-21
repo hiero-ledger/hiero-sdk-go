@@ -369,7 +369,10 @@ func TransactionFromBytes(data []byte) (TransactionInterface, error) { // nolint
 	case *services.TransactionBody_TokenClaimAirdrop:
 		childTx = _TokenClaimAirdropTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*TokenClaimAirdropTransaction](baseTx), first)
 	case *services.TransactionBody_AtomicBatch:
-		childTx = _BatchTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*BatchTransaction](baseTx), first)
+		childTx, err = _BatchTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*BatchTransaction](baseTx), first)
+		if err != nil {
+			return nil, err
+		}
 	case *services.TransactionBody_HookStore:
 		childTx = _HookStoreTransactionFromProtobuf(*castFromBaseToConcreteTransaction[*HookStoreTransaction](baseTx), first)
 	case *services.TransactionBody_ClprCreateChannel:
@@ -2142,6 +2145,10 @@ func castFromBaseToConcreteTransaction[T TransactionInterface](baseTx Transactio
 }
 
 func setTransactionFields(body *services.TransactionBody, baseTx *Transaction[TransactionInterface]) error {
+	if _ClprHasLegacyBody(body) {
+		return fmt.Errorf("TransactionFromBytes does not support two-step CLPR transactions with the one-step HAPI v0.81 bindings: %w", errClprBodyUnsupported)
+	}
+
 	var transactionID TransactionID
 	var nodeAccountID AccountID
 

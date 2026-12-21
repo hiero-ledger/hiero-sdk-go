@@ -64,13 +64,17 @@ func NewBatchTransaction() *BatchTransaction {
 	return tx
 }
 
-func _BatchTransactionFromProtobuf(tx Transaction[*BatchTransaction], pb *services.TransactionBody) BatchTransaction {
+func _BatchTransactionFromProtobuf(tx Transaction[*BatchTransaction], pb *services.TransactionBody) (BatchTransaction, error) {
 	var innerTransactions []TransactionInterface
-	for _, innerTransaction := range pb.GetAtomicBatch().Transactions {
-		var transaction services.Transaction
-		transaction.SignedTransactionBytes = innerTransaction
-		transactionBytes, _ := protobuf.Marshal(&transaction)
-		transactionFromBytes, _ := TransactionFromBytes(transactionBytes)
+	for i, innerTransaction := range pb.GetAtomicBatch().GetTransactions() {
+		transactionBytes, err := protobuf.Marshal(&services.Transaction{SignedTransactionBytes: innerTransaction})
+		if err != nil {
+			return BatchTransaction{}, errors.Wrapf(err, "encode atomic batch transaction at index %d", i)
+		}
+		transactionFromBytes, err := TransactionFromBytes(transactionBytes)
+		if err != nil {
+			return BatchTransaction{}, errors.Wrapf(err, "decode atomic batch transaction at index %d", i)
+		}
 		innerTransactions = append(innerTransactions, transactionFromBytes)
 	}
 
@@ -79,7 +83,7 @@ func _BatchTransactionFromProtobuf(tx Transaction[*BatchTransaction], pb *servic
 	}
 	tx.childTransaction = &batchTransaction
 	batchTransaction.Transaction = &tx
-	return batchTransaction
+	return batchTransaction, nil
 }
 
 // validateInnerTransaction validates if a transaction is allowed in a batch transaction.
