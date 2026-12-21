@@ -4,6 +4,7 @@ package hiero
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
@@ -21,6 +22,7 @@ type Query struct {
 
 	paymentTransactions []*services.Transaction
 	maxQueryPayment     Hbar
+	maxQueryPaymentSet  bool
 	queryPayment        Hbar
 	timestamp           time.Time
 
@@ -60,9 +62,11 @@ func _NewQuery(isPaymentRequired bool, header *services.QueryHeader) Query {
 	}
 }
 
-// SetMaxQueryPayment sets the maximum payment allowed for this query.
+// SetMaxQueryPayment limits automatic pricing. An explicit zero permits only free queries.
+// When no maximum is set the client's default applies.
 func (q *Query) SetMaxQueryPayment(maxPayment Hbar) *Query {
 	q.maxQueryPayment = maxPayment
+	q.maxQueryPaymentSet = true
 	return q
 }
 
@@ -111,6 +115,12 @@ func (q *Query) getCost(client *Client, e QueryInterface) (Hbar, error) {
 	}
 
 	queryResp := e.getQueryResponse(resp.(*services.Response))
+	if queryResp == nil || queryResp.GetHeader() == nil {
+		return Hbar{}, errors.New("missing response header")
+	}
+	if queryResp.GetHeader().Cost > math.MaxInt64 {
+		return Hbar{}, errors.New("query cost exceeds the signed tinybar range")
+	}
 	cost := int64(queryResp.GetHeader().Cost)
 
 	return HbarFromTinybar(cost), nil
@@ -199,7 +209,7 @@ func (q *Query) execute(client *Client, e QueryInterface) (*services.Response, e
 
 	var cost Hbar
 	if q.queryPayment.tinybar == 0 && q.isPaymentRequired {
-		if q.maxQueryPayment.tinybar == 0 {
+		if !q.maxQueryPaymentSet {
 			cost = client.GetDefaultMaxQueryPayment()
 		} else {
 			cost = q.maxQueryPayment
@@ -218,7 +228,10 @@ func (q *Query) execute(client *Client, e QueryInterface) (*services.Response, e
 			}
 		}
 
+		// An automatic quote applies only to this execution. Reusing the query
+		// must not turn it into a fixed payment that bypasses a new cap.
 		q.queryPayment = actualCost
+		defer func() { q.queryPayment = Hbar{} }()
 	}
 
 	q.paymentTransactions = make([]*services.Transaction, 0)
@@ -244,6 +257,9 @@ func (q *Query) isBatchedAndNotBatchTransaction() bool {
 func (q *Query) shouldRetry(e Executable, response interface{}) _ExecutionState {
 	queryResp := e.(QueryInterface).getQueryResponse(response.(*services.Response))
 
+	if queryResp == nil || queryResp.GetHeader() == nil {
+		return executionStateError
+	}
 	status := Status(queryResp.GetHeader().NodeTransactionPrecheckCode)
 
 	retryableStatuses := map[Status]bool{
@@ -322,6 +338,9 @@ func (q *Query) isTransaction() bool {
 
 func (q *Query) mapStatusError(e Executable, response interface{}) error {
 	queryResp := e.(QueryInterface).getQueryResponse(response.(*services.Response))
+	if queryResp == nil || queryResp.GetHeader() == nil {
+		return errors.New("missing response header")
+	}
 	return ErrHederaPreCheckStatus{
 		Status: Status(queryResp.GetHeader().NodeTransactionPrecheckCode),
 	}

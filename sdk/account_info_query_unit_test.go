@@ -208,3 +208,22 @@ func TestUnitAccountInfoQueryGetCostNilClient(t *testing.T) {
 		GetCost(nil)
 	require.ErrorIs(t, err, errNoClientProvided)
 }
+
+func TestUnitAccountInfoQueryHonorsExplicitZeroCap(t *testing.T) {
+	t.Parallel()
+	quote := &services.Response{Response: &services.Response_CryptoGetInfo{
+		CryptoGetInfo: &services.CryptoGetInfoResponse{
+			Header: &services.ResponseHeader{ResponseType: services.ResponseType_COST_ANSWER, Cost: 1},
+		},
+	}}
+	client, server := NewMockClientAndServer([][]interface{}{{quote}})
+	defer server.Close()
+	_, err := NewAccountInfoQuery().
+		SetNodeAccountIDs([]AccountID{{Account: 3}}).
+		SetAccountID(AccountID{Account: 1234}).
+		SetMaxQueryPayment(HbarFromTinybar(0)).
+		Execute(client)
+	var exceeded ErrMaxQueryPaymentExceeded
+	require.ErrorAs(t, err, &exceeded)
+	require.Zero(t, exceeded.MaxQueryPayment.AsTinybar())
+}
