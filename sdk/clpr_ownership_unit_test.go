@@ -24,19 +24,20 @@ type clprIdentityVector struct {
 }
 
 const (
+	clprTestnetChainID  = "hedera:testnet"
 	clprVectorChannelID = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
 	clprVectorSalt      = "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
 )
 
 var clprIdentityVectors = []clprIdentityVector{
 	{
-		name:        "ECDSA_SECP256K1",
+		name:        mirrorKeySecp256k1,
 		privateKey:  "0000000000000000000000000000000000000000000000000000000000000001",
 		publicKey:   "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
 		connectorID: "5f2e725fe2c9b000c5428107086b3218c6e7fbc3b91c02bfa6fdc69de4de704d",
 	},
 	{
-		name:        "ED25519",
+		name:        mirrorKeyEd25519,
 		ed25519:     true,
 		privateKey:  "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
 		publicKey:   "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
@@ -109,7 +110,7 @@ func TestUnitClprChannelIDVectors(t *testing.T) {
 		chainID           string
 		service, verifier []byte
 	}
-	hiero := ledger{"hedera:testnet", clprHex(t, "000000000000000000000000000000000000016e"), clprHex(t, "0000000000000000000000000000000000001389")}
+	hiero := ledger{clprTestnetChainID, clprHex(t, "000000000000000000000000000000000000016e"), clprHex(t, "0000000000000000000000000000000000001389")}
 	evm := ledger{"eip155:1", []byte{1, 2, 3}, clprHex(t, "00112233445566778899aabbccddeeff00112233")}
 	other := ledger{hiero.chainID, hiero.service, []byte{0xff}}
 
@@ -136,7 +137,7 @@ func TestUnitClprChannelIDVectors(t *testing.T) {
 func TestUnitClprChannelIDRejectsBadInput(t *testing.T) {
 	t.Parallel()
 
-	params := ClprChannelIDParams{LocalChainID: "hedera:testnet", PeerChainID: "eip155:1", Salt: clprBytes(32, 1)}
+	params := ClprChannelIDParams{LocalChainID: clprTestnetChainID, PeerChainID: "eip155:1", Salt: clprBytes(32, 1)}
 
 	for _, length := range []int{0, 31, 33} {
 		bad := params

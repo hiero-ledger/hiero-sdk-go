@@ -34,7 +34,7 @@ func clprLedgerConfigurationResponse(header *services.ResponseHeader, proof []by
 				Header: header,
 				Configuration: &services.ClprLedgerConfiguration{
 					ProtocolVersion:      1,
-					ChainId:              "hedera:testnet",
+					ChainId:              clprTestnetChainID,
 					ServiceAddress:       clprTestServiceAddress,
 					Timestamp:            &services.Timestamp{Seconds: 1700000000, Nanos: 123456789},
 					Throttles:            clprThrottleLimits()._ToProtobuf(),
@@ -89,7 +89,7 @@ func TestUnitClprGetLedgerConfigurationQueryMapsResponse(t *testing.T) {
 		clprLedgerConfigurationResponse(clprAnswerHeader(), []byte{9, 10, 11, 12}).GetClprGetLedgerConfiguration())
 
 	assert.Equal(t, uint32(1), info.ProtocolVersion)
-	assert.Equal(t, "hedera:testnet", info.ChainID)
+	assert.Equal(t, clprTestnetChainID, info.ChainID)
 	assert.Equal(t, clprTestServiceAddress, info.ServiceAddress)
 	assert.Equal(t, time.Unix(1700000000, 123456789), info.Timestamp)
 	assert.Equal(t, clprThrottleLimits(), info.Throttles)
