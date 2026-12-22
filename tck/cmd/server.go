@@ -25,9 +25,55 @@ func main() {
 	// Load dotenv
 	_ = godotenv.Load()
 
-	// Initialize the services
-	sdkService := methods.NewSdkService()
+	assigner := newAssigner(methods.NewSdkService())
 
+	bridge := jhttp.NewBridge(assigner, nil)
+
+	// Listen and redirect to bridge
+	http.HandleFunc("/", bridge.ServeHTTP)
+	port := os.Getenv("TCK_PORT")
+	if port == "" {
+		port = "8544"
+	}
+	log.Println(fmt.Sprintf("Server is listening on port: %s", port)) //nolint
+
+	server := &http.Server{
+		Addr:         ":" + port,
+		ReadTimeout:  5 * time.Second,   // Limit time to read the request
+		WriteTimeout: 150 * time.Second, // Limit time to write the response; above the SDK's 2 min default request timeout
+		IdleTimeout:  60 * time.Second,  // Limit idle connections
+	}
+
+	// Start the server in a separate goroutine
+	go func() {
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			fmt.Printf("Error starting server: %s\n", err)
+		}
+	}()
+
+	signalCh := make(chan os.Signal, 1)
+	signal.Notify(signalCh, os.Interrupt, syscall.SIGTERM)
+
+	// Wait for the termination signal
+	sig := <-signalCh
+	fmt.Printf("Received signal: %v\n", sig)
+
+	// Create a context with a timeout
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Shutdown the server gracefully
+	if err := server.Shutdown(ctx); err != nil {
+		fmt.Printf("Error shutting down server: %s\n", err)
+	}
+
+	log.Println("Server shutdown complete.")
+}
+
+// Handler is a function that handles errors reported by a method handler.
+type Handler func(context.Context, *jrpc2.Request, error) error
+
+func newAssigner(sdkService *methods.SDKService) handler.Map {
 	accountService := new(methods.AccountService)
 	accountService.SetSdkService(sdkService)
 
@@ -53,7 +99,7 @@ func main() {
 	ethereumService.SetSdkService(sdkService)
 
 	// Create a new RPC server
-	assigner := handler.Map{
+	return handler.Map{
 		"setup":                     postHandler(HandleError, handler.New(sdkService.Setup)),
 		"setOperator":               postHandler(HandleError, handler.New(sdkService.SetOperator)),
 		"reset":                     postHandler(HandleError, handler.New(sdkService.Reset)),
@@ -113,56 +159,16 @@ func main() {
 		"ping":                      postHandler(HandleError, handler.New(sdkService.Ping)),
 		"pingAll":                   postHandler(HandleError, handler.New(sdkService.PingAll)),
 
+		"getClprLedgerConfiguration": postHandler(HandleError, handler.New(sdkService.GetClprLedgerConfiguration)),
+		"getClprEndpointManifest":    postHandler(HandleError, handler.New(sdkService.GetClprEndpointManifest)),
+		"getMirrorNodeClprChannel":   postHandler(HandleError, handler.New(sdkService.GetMirrorNodeClprChannel)),
+		"getMirrorNodeClprConnector": postHandler(HandleError, handler.New(sdkService.GetMirrorNodeClprConnector)),
+
 		// Mirror node balance and the AccountBalanceQuery deprecation hook
 		"getMirrorNodeAccountBalance":          postHandler(HandleError, handler.New(accountService.GetMirrorNodeAccountBalance)),
 		"executeDeprecatedAccountBalanceQuery": postHandler(HandleError, handler.New(accountService.ExecuteDeprecatedAccountBalanceQuery)),
 	}
-
-	bridge := jhttp.NewBridge(assigner, nil)
-
-	// Listen and redirect to bridge
-	http.HandleFunc("/", bridge.ServeHTTP)
-	port := os.Getenv("TCK_PORT")
-	if port == "" {
-		port = "8544"
-	}
-	log.Println(fmt.Sprintf("Server is listening on port: %s", port)) //nolint
-
-	server := &http.Server{
-		Addr:         ":" + port,
-		ReadTimeout:  5 * time.Second,   // Limit time to read the request
-		WriteTimeout: 150 * time.Second, // Limit time to write the response; above the SDK's 2 min default request timeout
-		IdleTimeout:  60 * time.Second,  // Limit idle connections
-	}
-
-	// Start the server in a separate goroutine
-	go func() {
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			fmt.Printf("Error starting server: %s\n", err)
-		}
-	}()
-
-	signalCh := make(chan os.Signal, 1)
-	signal.Notify(signalCh, os.Interrupt, syscall.SIGTERM)
-
-	// Wait for the termination signal
-	sig := <-signalCh
-	fmt.Printf("Received signal: %v\n", sig)
-
-	// Create a context with a timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	// Shutdown the server gracefully
-	if err := server.Shutdown(ctx); err != nil {
-		fmt.Printf("Error shutting down server: %s\n", err)
-	}
-
-	log.Println("Server shutdown complete.")
 }
-
-// Handler is a function that handles errors reported by a method handler.
-type Handler func(context.Context, *jrpc2.Request, error) error
 
 func HandleError(_ context.Context, request *jrpc2.Request, err error) error {
 	if err != nil {
