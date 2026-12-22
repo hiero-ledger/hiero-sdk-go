@@ -14,6 +14,9 @@ type LedgerID struct {
 
 // LedgerIDFromString returns a LedgerID from a string representation of a ledger ID.
 func LedgerIDFromString(id string) (*LedgerID, error) {
+	if id == "" {
+		return nil, errors.New("ledger ID cannot be empty")
+	}
 	switch id {
 	case "mainnet": //nolint
 		return &LedgerID{
