@@ -29,6 +29,16 @@ func (s *SDKService) GetClient(sessionId string) *hiero.Client {
 
 // Setup function for the SDK
 func (s *SDKService) Setup(_ context.Context, params param.SetupParams) (response.SetupResponse, error) {
+	// Validate before any client exists, so a rejected setup leaves nothing open.
+	var mirrorRestBaseURL string
+	if params.MirrorNodeRestUrl != nil {
+		baseURL, err := parseMirrorNodeRestURL(*params.MirrorNodeRestUrl)
+		if err != nil {
+			return response.SetupResponse{}, err
+		}
+		mirrorRestBaseURL = baseURL
+	}
+
 	var clientType string
 	var client *hiero.Client
 
@@ -54,6 +64,12 @@ func (s *SDKService) Setup(_ context.Context, params param.SetupParams) (respons
 	operatorId, _ := hiero.AccountIDFromString(params.OperatorAccountId)
 	operatorKey, _ := hiero.PrivateKeyFromString(params.OperatorPrivateKey)
 	client.SetOperator(operatorId, operatorKey)
+	if mirrorRestBaseURL != "" {
+		applyMirrorNodeRestURL(client, mirrorRestBaseURL)
+	}
+
+	// Setup replaces any client the session already has, so close the transport injected into it.
+	closeMirrorNodeRestURL(s.clients.Get(params.SessionId))
 	s.clients.Set(params.SessionId, client)
 
 	return response.SetupResponse{
@@ -107,6 +123,7 @@ func (s *SDKService) PingAll(_ context.Context, params param.BaseParams) (*respo
 
 // Reset function for the SDK
 func (s *SDKService) Reset(_ context.Context, params param.BaseParams) response.SetupResponse {
+	closeMirrorNodeRestURL(s.clients.Get(params.SessionId))
 	s.clients.Delete(params.SessionId)
 	return response.SetupResponse{
 		Status: statusSuccess,
