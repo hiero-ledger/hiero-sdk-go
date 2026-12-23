@@ -54,6 +54,7 @@ func main() {
 
 	// Create a new RPC server
 	assigner := handler.Map{
+		"executeFeeEstimateQuery":   postHandler(HandleError, handler.New(sdkService.ExecuteFeeEstimateQuery)),
 		"setup":                     postHandler(HandleError, handler.New(sdkService.Setup)),
 		"setOperator":               postHandler(HandleError, handler.New(sdkService.SetOperator)),
 		"reset":                     postHandler(HandleError, handler.New(sdkService.Reset)),
