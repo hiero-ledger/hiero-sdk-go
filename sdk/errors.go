@@ -59,6 +59,7 @@ var errEndpointCannotHaveBothAddressAndDomainName = errors.New("endpoint must ha
 var errTooManyGossipEndpoints = errors.New("gossip endpoints must not contain more than 10 entries")
 var errTooManyServiceEndpoints = errors.New("service endpoints must not contain more than 8 entries")
 var errGossipCaCertificateEmpty = errors.New("gossip ca certificate must not be empty")
+var errGrpcCertificateHashInvalidLength = errors.New("grpc certificate hash must be exactly 48 bytes (SHA-384)")
 var errDescriptionTooLong = errors.New("description must be less than 100 characters")
 
 // Batch transaction specific errors

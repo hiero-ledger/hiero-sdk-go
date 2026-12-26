@@ -435,6 +435,10 @@ func (tx NodeUpdateTransaction) validateTransactionFields() error {
 		return errGossipCaCertificateEmpty
 	}
 
+	if len(tx.grpcCertificateHash) > 0 && len(tx.grpcCertificateHash) != 48 {
+		return errGrpcCertificateHashInvalidLength
+	}
+
 	if tx.description != "" {
 		if len(tx.description) > 100 {
 			return errDescriptionTooLong

@@ -5,6 +5,7 @@ package hiero
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"bytes"
 	"testing"
 	"time"
 
@@ -104,7 +105,7 @@ func TestUnitNodeUpdateTransactionMock(t *testing.T) {
 		SetGossipEndpoints(endpoints(0, 1, 2)).
 		SetServiceEndpoints(endpoints(3, 4, 5)).
 		SetGossipCaCertificate([]byte{111}).
-		SetGrpcCertificateHash([]byte{222}).
+		SetGrpcCertificateHash(bytes.Repeat([]byte{222}, 48)).
 		SetTransactionID(tran).
 		Execute(client)
 	require.NoError(t, err)
@@ -133,7 +134,7 @@ func TestUnitNodeUpdateTransactionGet(t *testing.T) {
 		SetGossipEndpoints(endpoints(0, 1, 2)).
 		SetServiceEndpoints(endpoints(3, 4, 5)).
 		SetGossipCaCertificate([]byte{111}).
-		SetGrpcCertificateHash([]byte{222}).
+		SetGrpcCertificateHash(bytes.Repeat([]byte{222}, 48)).
 		SetTransactionValidDuration(60 * time.Second).
 		Freeze()
 	require.NoError(t, err)
@@ -226,7 +227,7 @@ func TestUnitNodeUpdateTransactionProtoCheck(t *testing.T) {
 		SetGossipEndpoints(gossipEndpoints).
 		SetServiceEndpoints(serviceEndpoints).
 		SetGossipCaCertificate([]byte{111}).
-		SetGrpcCertificateHash([]byte{222}).
+		SetGrpcCertificateHash(bytes.Repeat([]byte{222}, 48)).
 		SetAssociatedRegisteredNodes([]uint64{1, 2}).
 		SetTransactionValidDuration(60 * time.Second).
 		Freeze()
@@ -241,7 +242,7 @@ func TestUnitNodeUpdateTransactionProtoCheck(t *testing.T) {
 	require.Equal(t, proto.GossipEndpoint[0], gossipEndpoints[0]._ToProtobuf())
 	require.Equal(t, proto.ServiceEndpoint[0], serviceEndpoints[0]._ToProtobuf())
 	require.Equal(t, proto.GossipCaCertificate.Value, []byte{111})
-	require.Equal(t, proto.GrpcCertificateHash.Value, []byte{222})
+	require.Equal(t, proto.GrpcCertificateHash.Value, bytes.Repeat([]byte{222}, 48))
 	require.Equal(t, proto.AdminKey, key._ToProtoKey())
 	require.Equal(t, proto.NodeId, uint64(1))
 	require.NotNil(t, proto.AssociatedRegisteredNodeList)
@@ -486,4 +487,40 @@ func TestUnitNodeUpdateTransactionAssociatedRegisteredNodesRoundTrip(t *testing.
 	}
 	restored3 := _NodeUpdateTransactionFromProtobuf(*tx3.Transaction, pbBody3)
 	assert.Nil(t, restored3.GetAssociatedRegisteredNodes())
+}
+
+func TestUnitNodeUpdateTransactionGrpcCertificateHashValidation(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name    string
+		hash    []byte
+		wantErr bool
+	}{
+		{name: "nil allowed", hash: nil, wantErr: false},
+		{name: "empty allowed", hash: []byte{}, wantErr: false},
+		{name: "valid 48 bytes", hash: bytes.Repeat([]byte{0xab}, 48), wantErr: false},
+		{name: "1 byte rejected", hash: []byte{0xde}, wantErr: true},
+		{name: "32 byte sha256 rejected", hash: make([]byte, 32), wantErr: true},
+		{name: "49 bytes rejected", hash: make([]byte, 49), wantErr: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tx := NewNodeUpdateTransaction().
+				SetTransactionID(TransactionIDGenerate(AccountID{Account: 324})).
+				SetNodeAccountIDs([]AccountID{{Account: 10}}).
+				SetNodeID(1)
+			if tc.hash != nil {
+				tx.SetGrpcCertificateHash(tc.hash)
+			}
+			_, err := tx.Freeze()
+			if tc.wantErr {
+				require.ErrorIs(t, err, errGrpcCertificateHashInvalidLength)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
 }
