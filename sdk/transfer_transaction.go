@@ -3,6 +3,9 @@ package hiero
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"cmp"
+	"slices"
+
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"github.com/hiero-ledger/hiero-sdk-go/v2/proto/services"
@@ -503,6 +506,15 @@ func (tx TransferTransaction) buildProtoBody() *services.CryptoTransferTransacti
 			})
 		}
 	}
+
+	// Map iteration order is random; sort by token ID so the built body is deterministic.
+	slices.SortStableFunc(body.TokenTransfers, func(a, b *services.TokenTransferList) int {
+		return cmp.Or(
+			cmp.Compare(a.Token.ShardNum, b.Token.ShardNum),
+			cmp.Compare(a.Token.RealmNum, b.Token.RealmNum),
+			cmp.Compare(a.Token.TokenNum, b.Token.TokenNum),
+		)
+	})
 
 	return body
 }
