@@ -847,3 +847,35 @@ func TestUnitTransferTransactionHookAndApprovalMutuallyExclusiveNft(t *testing.T
 	require.Nil(t, bodyWithApproval.TokenTransfers[0].NftTransfers[0].ReceiverAllowanceHookCall)
 	require.True(t, bodyWithApproval.TokenTransfers[0].NftTransfers[0].IsApproval)
 }
+
+func TestUnitTransferTransactionDeterministicTokenTransferOrder(t *testing.T) {
+	t.Parallel()
+
+	tx := NewTransferTransaction().
+		AddTokenTransfer(TokenID{Token: 5}, AccountID{Account: 5008}, 400).
+		AddTokenTransfer(TokenID{Token: 5}, AccountID{Account: 5006}, -800).
+		AddTokenTransfer(TokenID{Token: 5}, AccountID{Account: 5007}, 400).
+		AddTokenTransfer(TokenID{Shard: 1, Realm: 0, Token: 1}, AccountID{Account: 5008}, 1).
+		AddTokenTransfer(TokenID{Shard: 0, Realm: 1, Token: 1}, AccountID{Account: 5006}, -1).
+		AddNftTransfer(NftID{TokenID: TokenID{Token: 3}, SerialNumber: 2}, AccountID{Account: 5008}, AccountID{Account: 5007}).
+		AddNftTransfer(NftID{TokenID: TokenID{Token: 2}, SerialNumber: 4}, AccountID{Account: 5007}, AccountID{Account: 5006})
+
+	expected := []TokenID{
+		{Shard: 0, Realm: 0, Token: 2},
+		{Shard: 0, Realm: 0, Token: 3},
+		{Shard: 0, Realm: 0, Token: 5},
+		{Shard: 0, Realm: 1, Token: 1},
+		{Shard: 1, Realm: 0, Token: 1},
+	}
+
+	for i := 0; i < 50; i++ {
+		body := tx.buildProtoBody()
+		require.Len(t, body.TokenTransfers, len(expected))
+		for j, want := range expected {
+			got := body.TokenTransfers[j].Token
+			require.Equal(t, int64(want.Shard), got.ShardNum, "iteration %d index %d shard", i, j)
+			require.Equal(t, int64(want.Realm), got.RealmNum, "iteration %d index %d realm", i, j)
+			require.Equal(t, int64(want.Token), got.TokenNum, "iteration %d index %d token", i, j)
+		}
+	}
+}
