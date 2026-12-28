@@ -295,7 +295,8 @@ func (m Mnemonic) ToStandardEd25519PrivateKey(passPhrase string, index uint32) (
 
 // calculateDerivationPathValues converts a derivation path string to an array of integers
 func calculateDerivationPathValues(derivationPath string) ([]uint32, error) {
-	re := regexp.MustCompile(`m/(\d+'?)/(\d+'?)/(\d+'?)/(\d+'?)/(\d+'?)`)
+	// The whole string must be a five component path, so longer paths are not truncated.
+	re := regexp.MustCompile(`^m/(\d+'?)/(\d+'?)/(\d+'?)/(\d+'?)/(\d+'?)$`)
 	matches := re.FindStringSubmatch(derivationPath)
 	if len(matches) != 6 {
 		return nil, fmt.Errorf("invalid derivation path format")
@@ -303,19 +304,15 @@ func calculateDerivationPathValues(derivationPath string) ([]uint32, error) {
 
 	values := make([]uint32, 5)
 	for i, match := range matches[1:] {
-		if before, ok := strings.CutSuffix(match, "'"); ok {
-			match = before
-			value, err := strconv.Atoi(match)
-			if err != nil {
-				return nil, err
-			}
-			values[i] = ToHardenedIndex(uint32(value))
-		} else {
-			value, err := strconv.Atoi(match)
-			if err != nil {
-				return nil, err
-			}
-			values[i] = uint32(value)
+		match, hardened := strings.CutSuffix(match, "'")
+		// An index must be below 2^31: a larger one would wrap or set the hardened bit.
+		value, err := strconv.ParseUint(match, 10, 31)
+		if err != nil {
+			return nil, fmt.Errorf("invalid derivation path index %q: %w", match, err)
+		}
+		values[i] = uint32(value)
+		if hardened {
+			values[i] = ToHardenedIndex(values[i])
 		}
 	}
 
