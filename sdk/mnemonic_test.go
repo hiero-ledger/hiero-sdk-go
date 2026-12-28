@@ -593,6 +593,33 @@ func TestToStandardECDSAsecp256k1PrivateKeyCustomDPath(t *testing.T) {
 	assert.Contains(t, key3.PublicKey().StringRaw(), PUBLIC_KEY_3)
 }
 
+func TestToStandardECDSAsecp256k1PrivateKeyCustomDPathRejectsInvalidPaths(t *testing.T) {
+	mnemonic, err := MnemonicFromString(mnemonic24WordString)
+	require.NoError(t, err)
+
+	for _, path := range []string{
+		// more than five components must not be truncated to the first five
+		"m/44'/60'/0'/0/0/1",
+		// text around the path must not be ignored
+		"xm/44'/60'/0'/0/0",
+		"m/44'/60'/0'/0/0 ",
+		// an index must fit in 31 bits instead of wrapping or setting the hardened bit
+		"m/44'/60'/0'/0/2147483648",
+		"m/44'/60'/0'/0/4294967296",
+		"m/44'/60'/2147483648'/0/0",
+	} {
+		_, err := mnemonic.ToStandardECDSAsecp256k1PrivateKeyCustomDerivationPath("", path)
+		assert.Error(t, err, "path %q", path)
+	}
+
+	// the largest index is still accepted
+	key, err := mnemonic.ToStandardECDSAsecp256k1PrivateKeyCustomDerivationPath("", "m/44'/3030'/0'/0/2147483647'")
+	require.NoError(t, err)
+	expected, err := mnemonic.ToStandardECDSAsecp256k1PrivateKey("", ToHardenedIndex(2147483647))
+	require.NoError(t, err)
+	assert.Equal(t, expected.StringRaw(), key.StringRaw())
+}
+
 func TestToStandardECDSAsecp256k1PrivateKeyWithLeadingZeroScalar(t *testing.T) {
 	m, err := MnemonicFromString(mnemonicWithLeadingZeroScalar)
 	require.NoError(t, err)
