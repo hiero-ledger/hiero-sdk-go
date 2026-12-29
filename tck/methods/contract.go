@@ -24,8 +24,7 @@ func (c *ContractService) SetSdkService(service *SDKService) {
 	c.sdkService = service
 }
 
-// CreateContract jRPC method for contractCreate
-func (c *ContractService) CreateContract(_ context.Context, params param.ContractCreateTransactionParams) (*response.ContractResponse, error) {
+func (c *ContractService) buildCreateContract(params param.ContractCreateTransactionParams) (*hiero.ContractCreateTransaction, error) {
 	transaction := hiero.NewContractCreateTransaction().SetGrpcDeadline(&threeSecondsDuration)
 
 	if params.BytecodeFileId != nil {
@@ -121,6 +120,16 @@ func (c *ContractService) CreateContract(_ context.Context, params param.Contrac
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	return transaction, nil
+}
+
+// CreateContract jRPC method for contractCreate
+func (c *ContractService) CreateContract(_ context.Context, params param.ContractCreateTransactionParams) (*response.ContractResponse, error) {
+	transaction, err := c.buildCreateContract(params)
+	if err != nil {
+		return nil, err
 	}
 
 	txResponse, err := transaction.Execute(c.sdkService.GetClient(params.SessionId))

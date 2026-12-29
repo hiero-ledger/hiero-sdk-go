@@ -21,8 +21,7 @@ func (t *FileService) SetSdkService(service *SDKService) {
 	t.sdkService = service
 }
 
-// CreateFile jRPC method for createFile
-func (t *FileService) CreateFile(_ context.Context, params param.CreateFileParams) (*response.FileResponse, error) {
+func (t *FileService) buildCreateFile(params param.CreateFileParams) (*hiero.FileCreateTransaction, error) {
 	transaction := hiero.NewFileCreateTransaction().SetGrpcDeadline(&threeSecondsDuration)
 
 	if params.Keys != nil && len(*params.Keys) > 0 {
@@ -58,6 +57,16 @@ func (t *FileService) CreateFile(_ context.Context, params param.CreateFileParam
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	return transaction, nil
+}
+
+// CreateFile jRPC method for createFile
+func (t *FileService) CreateFile(_ context.Context, params param.CreateFileParams) (*response.FileResponse, error) {
+	transaction, err := t.buildCreateFile(params)
+	if err != nil {
+		return nil, err
 	}
 
 	txResponse, err := transaction.Execute(t.sdkService.GetClient(params.SessionId))
@@ -169,8 +178,7 @@ func (t *FileService) DeleteFile(_ context.Context, params param.UpdateFileParam
 	}, nil
 }
 
-// AppendFile jRPC method for appendFile
-func (t *FileService) AppendFile(_ context.Context, params param.AppendFileParams) (*response.FileResponse, error) {
+func (t *FileService) buildAppendFile(params param.AppendFileParams) (*hiero.FileAppendTransaction, error) {
 	transaction := hiero.NewFileAppendTransaction().SetGrpcDeadline(&threeSecondsDuration)
 
 	if params.FileId != nil {
@@ -204,6 +212,16 @@ func (t *FileService) AppendFile(_ context.Context, params param.AppendFileParam
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	return transaction, nil
+}
+
+// AppendFile jRPC method for appendFile
+func (t *FileService) AppendFile(_ context.Context, params param.AppendFileParams) (*response.FileResponse, error) {
+	transaction, err := t.buildAppendFile(params)
+	if err != nil {
+		return nil, err
 	}
 
 	txResponse, err := transaction.Execute(t.sdkService.GetClient(params.SessionId))
